@@ -5,6 +5,13 @@ Each entry matches a commit in this repository.
 
 ## 2026-12-04
 
+### Snapshot preview moved to the left
+
+- The snapshot now sits to the left of the capture button instead of below it.
+- The preview box is always visible with an empty state ("No snapshot yet"), so the layout does not jump when the first photo is taken.
+- Hint text appears only after a capture, when there is something to drag or save.
+- Narrow screens wrap the preview above the button instead of squeezing both into one row.
+
 ### Rebrand to SPERCAM V.01
 
 - App renamed from Aricha WebCam to SPERCAM V.01 across the page title, header, and saved file names.
