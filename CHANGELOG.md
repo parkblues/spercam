@@ -5,12 +5,13 @@ Each entry matches a commit in this repository.
 
 ## 2026-12-04
 
-### Snapshot preview moved to the left
+### Snapshot preview moved to the left of the live view
 
-- The snapshot now sits to the left of the capture button instead of below it.
+- On desktop the snapshot now sits in a left column beside the 16:9 live view, with the capture button under the video.
 - The preview box is always visible with an empty state ("No snapshot yet"), so the layout does not jump when the first photo is taken.
 - Hint text appears only after a capture, when there is something to drag or save.
-- Narrow screens wrap the preview above the button instead of squeezing both into one row.
+- Below 760px wide the layout collapses to one column: video, capture button, then the snapshot underneath, so the video never gets squeezed.
+- Container widened from 680px to 860px on desktop to make room for the side column.
 
 ### Rebrand to SPERCAM V.01
 
