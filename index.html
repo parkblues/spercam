@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aricha Cam</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --accent-color: #38bdf8;
+            --accent-hover: #0ea5e9;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --radius: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 680px;
+            background-color: var(--panel-bg);
+            border-radius: var(--radius);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            letter-spacing: -0.025em;
+        }
+
+        .viewport {
+            position: relative;
+            width: 100%;
+            background-color: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            aspect-ratio: 4 / 3;
+            overflow: hidden;
+        }
+
+        video, canvas {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        canvas {
+            display: none;
+        }
+
+        .placeholder {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            gap: 10px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .controls {
+            padding: 20px;
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            background-color: rgba(0, 0, 0, 0.1);
+        }
+
+        button {
+            background-color: var(--accent-color);
+            color: #0f172a;
+            border: none;
+            padding: 12px 24px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        button:hover {
+            background-color: var(--accent-hover);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button:disabled {
+            background-color: #334155;
+            color: var(--text-muted);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .gallery {
+            padding: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .gallery-title {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .thumbnails {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            min-height: 70px;
+        }
+
+        .thumbnail {
+            flex-shrink: 0;
+            width: 80px;
+            height: 60px;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        .thumbnail:hover {
+            border-color: var(--accent-color);
+        }
+
+        .thumbnail img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .error-msg {
+            color: #f87171;
+            font-size: 0.9rem;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Aricha WebCam</h1>
+        </header>
+
+        <div class="viewport">
+            <video id="video" autoplay playsinline muted></video>
+            <canvas id="canvas"></canvas>
+            <div id="placeholder" class="placeholder">
+                <p>Camera is offline or waiting for permission.</p>
+                <button id="startBtn" style="margin-top: 8px;">Enable Camera</button>
+                <p id="errorMsg" class="error-msg"></p>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button id="snapBtn" disabled>Capture Photo</button>
+        </div>
+
+        <div class="gallery" id="gallerySection" style="display: none;">
+            <div class="gallery-title">Captured Photos</div>
+            <div class="thumbnails" id="thumbnails"></div>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const startBtn = document.getElementById('startBtn');
+        const snapBtn = document.getElementById('snapBtn');
+        const placeholder = document.getElementById('placeholder');
+        const errorMsg = document.getElementById('errorMsg');
+        const gallerySection = document.getElementById('gallerySection');
+        const thumbnails = document.getElementById('thumbnails');
+
+        let stream = null;
+
+        async function startCamera() {
+            try {
+                errorMsg.textContent = '';
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { width: { ideal: 1280 }, height: { ideal: 720 } }, 
+                    audio: false 
+                });
+                video.srcObject = stream;
+                placeholder.style.display = 'none';
+                snapBtn.disabled = false;
+            } catch (err) {
+                console.error('Error accessing media devices.', err);
+                errorMsg.textContent = 'Could not access webcam. Please check permissions or device connection.';
+            }
+        }
+
+        startBtn.addEventListener('click', startCamera);
+
+        snapBtn.addEventListener('click', () => {
+            if (!stream) return;
+
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 480;
+            const context = canvas.getContext('2d');
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            const dataUrl = canvas.toDataURL('image/png');
+
+            // Show gallery if hidden
+            gallerySection.style.display = 'flex';
+
+            // Create thumbnail
+            const thumbDiv = document.createElement('div');
+            thumbDiv.className = 'thumbnail';
+            
+            const img = document.createElement('img');
+            img.src = dataUrl;
+            thumbDiv.appendChild(img);
+
+            // Click to download or view full image
+            thumbDiv.addEventListener('click', () => {
+                const a = document.createElement('a');
+                a.href = dataUrl;
+                a.download = `aricha-snapshot-${Date.now()}.png`;
+                a.click();
+            });
+
+            thumbnails.prepend(thumbDiv);
+        });
+
+        // Auto-request camera on load
+        window.addEventListener('DOMContentLoaded', () => {
+            startCamera();
+        });
+    </script>
+</body>
+</html>
