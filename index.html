@@ -95,8 +95,14 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
             background-color: rgba(0, 0, 0, 0.1);
+        }
+
+        .action-row {
+            display: flex;
+            gap: 12px;
+            align-items: center;
         }
 
         button {
@@ -126,11 +132,54 @@
             transform: none;
         }
 
-        .toast {
+        .preview-area {
+            padding: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            background-color: rgba(15, 23, 42, 0.5);
+        }
+
+        .preview-title {
             font-size: 0.85rem;
-            color: #38bdf8;
-            height: 20px;
-            text-align: center;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .draggable-preview {
+            width: 200px;
+            aspect-ratio: 16 / 9;
+            border-radius: 8px;
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: #000;
+            cursor: grab;
+            transition: border-color 0.2s, transform 0.2s;
+        }
+
+        .draggable-preview:hover {
+            border-color: var(--accent-color);
+        }
+
+        .draggable-preview:active {
+            cursor: grabbing;
+        }
+
+        .draggable-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            pointer-events: none;
+        }
+
+        .hint {
+            font-size: 0.8rem;
+            color: var(--text-muted);
         }
 
         .error-msg {
@@ -158,8 +207,15 @@
         </div>
 
         <div class="controls">
-            <button id="snapBtn" disabled>Capture & Copy Photo</button>
-            <div id="toast" class="toast"></div>
+            <button id="snapBtn" disabled>Capture Photo</button>
+        </div>
+
+        <div class="preview-area" id="previewArea" style="display: none;">
+            <div class="preview-title">Captured Snapshot (Drag image to desktop, chat, or folder)</div>
+            <div class="draggable-preview" id="draggableContainer">
+                <img id="snapshotImg" alt="Captured snapshot" />
+            </div>
+            <div class="hint" id="dragHint">Drag the thumbnail above anywhere!</div>
         </div>
     </div>
 
@@ -170,9 +226,13 @@
         const snapBtn = document.getElementById('snapBtn');
         const placeholder = document.getElementById('placeholder');
         const errorMsg = document.getElementById('errorMsg');
-        const toast = document.getElementById('toast');
+        const previewArea = document.getElementById('previewArea');
+        const draggableContainer = document.getElementById('draggableContainer');
+        const snapshotImg = document.getElementById('snapshotImg');
+        const dragHint = document.getElementById('dragHint');
 
         let stream = null;
+        let currentBlobUrl = null;
 
         async function startCamera() {
             try {
@@ -192,14 +252,13 @@
 
         startBtn.addEventListener('click', startCamera);
 
-        snapBtn.addEventListener('click', async () => {
+        snapBtn.addEventListener('click', () => {
             if (!stream) return;
 
             // Capture 16:9 cropped frame matching the video view
             const videoWidth = video.videoWidth || 1280;
             const videoHeight = video.videoHeight || 720;
             
-            // Calculate 16:9 source cropping from the center/full feed
             let targetWidth = videoWidth;
             let targetHeight = Math.round(videoWidth * (9 / 16));
             let offsetY = Math.round((videoHeight - targetHeight) / 2);
@@ -221,24 +280,27 @@
                 0, 0, canvas.width, canvas.height
             );
 
-            canvas.toBlob(async (blob) => {
-                if (!blob) {
-                    toast.textContent = 'Failed to capture image.';
-                    return;
+            canvas.toBlob((blob) => {
+                if (!blob) return;
+
+                if (currentBlobUrl) {
+                    URL.revokeObjectURL(currentBlobUrl);
                 }
 
-                try {
-                    await navigator.clipboard.write([
-                        new ClipboardItem({ 'image/png': blob })
-                    ]);
-                    toast.textContent = 'Copied to clipboard successfully!';
-                    setTimeout(() => {
-                        toast.textContent = '';
-                    }, 3000);
-                } catch (err) {
-                    console.error('Failed to copy: ', err);
-                    toast.textContent = 'Clipboard permission denied or unsupported.';
-                }
+                currentBlobUrl = URL.createObjectURL(blob);
+                snapshotImg.src = currentBlobUrl;
+                previewArea.style.display = 'flex';
+
+                // Set up drag-and-drop / file payload for desktop dragging
+                const fileName = `aricha-snapshot-${Date.now()}.png`;
+                
+                draggableContainer.setAttribute('draggable', 'true');
+                
+                draggableContainer.ondragstart = (e) => {
+                    // Create a download-like drag payload for modern browsers
+                    e.dataTransfer.setData('DownloadURL', `image/png:${fileName}:${currentBlobUrl}`);
+                    e.dataTransfer.effectAllowed = 'copy';
+                };
             }, 'image/png');
         });
 
