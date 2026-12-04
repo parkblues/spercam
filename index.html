@@ -99,12 +99,6 @@
             background-color: rgba(0, 0, 0, 0.1);
         }
 
-        .action-row {
-            display: flex;
-            gap: 12px;
-            align-items: center;
-        }
-
         button {
             background-color: var(--accent-color);
             color: #0f172a;
@@ -149,10 +143,10 @@
         }
 
         .draggable-preview {
-            width: 200px;
+            width: 220px;
             aspect-ratio: 16 / 9;
             border-radius: 8px;
-            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border: 2px dashed rgba(255, 255, 255, 0.25);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -160,6 +154,7 @@
             background: #000;
             cursor: grab;
             transition: border-color 0.2s, transform 0.2s;
+            text-decoration: none;
         }
 
         .draggable-preview:hover {
@@ -168,18 +163,30 @@
 
         .draggable-preview:active {
             cursor: grabbing;
+            transform: scale(0.99);
+        }
+
+        .draggable-preview:focus-visible {
+            outline: 3px solid var(--accent-color);
+            outline-offset: 3px;
         }
 
         .draggable-preview img {
             width: 100%;
             height: 100%;
             object-fit: cover;
-            pointer-events: none;
+            cursor: grab;
+            -webkit-user-drag: element;
+        }
+
+        .draggable-preview img:active {
+            cursor: grabbing;
         }
 
         .hint {
             font-size: 0.8rem;
             color: var(--text-muted);
+            text-align: center;
         }
 
         .error-msg {
@@ -211,11 +218,12 @@
         </div>
 
         <div class="preview-area" id="previewArea" style="display: none;">
-            <div class="preview-title">Captured Snapshot (Drag image to desktop, chat, or folder)</div>
-            <div class="draggable-preview" id="draggableContainer">
-                <img id="snapshotImg" alt="Captured snapshot" />
-            </div>
-            <div class="hint" id="dragHint">Drag the thumbnail above anywhere!</div>
+            <div class="preview-title">Captured Snapshot</div>
+            <a class="draggable-preview" id="snapshotLink" href="#" download="snapshot.png"
+               aria-label="Captured snapshot. Drag to a folder or click to save.">
+                <img id="snapshotImg" alt="" draggable="true" />
+            </a>
+            <div class="hint">Drag the snapshot out to a folder, desktop, or chat.<br />Click or press Enter to save it.</div>
         </div>
     </div>
 
@@ -227,9 +235,8 @@
         const placeholder = document.getElementById('placeholder');
         const errorMsg = document.getElementById('errorMsg');
         const previewArea = document.getElementById('previewArea');
-        const draggableContainer = document.getElementById('draggableContainer');
+        const snapshotLink = document.getElementById('snapshotLink');
         const snapshotImg = document.getElementById('snapshotImg');
-        const dragHint = document.getElementById('dragHint');
 
         let stream = null;
         let currentBlobUrl = null;
@@ -283,25 +290,31 @@
             canvas.toBlob((blob) => {
                 if (!blob) return;
 
+                const fileName = `aricha-snapshot-${Date.now()}.png`;
+
                 if (currentBlobUrl) {
                     URL.revokeObjectURL(currentBlobUrl);
                 }
-
                 currentBlobUrl = URL.createObjectURL(blob);
-                snapshotImg.src = currentBlobUrl;
-                previewArea.style.display = 'flex';
 
-                // Set up drag-and-drop / file payload for desktop dragging
-                const fileName = `aricha-snapshot-${Date.now()}.png`;
-                
-                draggableContainer.setAttribute('draggable', 'true');
-                
-                draggableContainer.ondragstart = (e) => {
-                    // Create a download-like drag payload for modern browsers
-                    e.dataTransfer.setData('DownloadURL', `image/png:${fileName}:${currentBlobUrl}`);
-                    e.dataTransfer.effectAllowed = 'copy';
-                };
+                // Data URL keeps dragging the image out working in every browser
+                snapshotImg.src = canvas.toDataURL('image/png');
+                snapshotLink.href = currentBlobUrl;
+                snapshotLink.download = fileName;
+                previewArea.style.display = 'flex';
             }, 'image/png');
+        });
+
+        // Chrome and Edge name the dragged file through DownloadURL;
+        // Firefox and Safari use the native image drag of the <img>.
+        snapshotImg.addEventListener('dragstart', (e) => {
+            if (!currentBlobUrl) return;
+            try {
+                e.dataTransfer.setData('DownloadURL', `image/png:${snapshotLink.download}:${currentBlobUrl}`);
+                e.dataTransfer.effectAllowed = 'copy';
+            } catch (err) {
+                // Non-Chromium browsers ignore DownloadURL and keep the image payload
+            }
         });
 
         // Auto-request camera on load
