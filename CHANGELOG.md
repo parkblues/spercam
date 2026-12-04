@@ -5,6 +5,15 @@ Each entry matches a commit in this repository.
 
 ## 2026-12-04
 
+### Rebrand to SPERCAM V.01
+
+- App renamed from Aricha WebCam to SPERCAM V.01 across the page title, header, and saved file names.
+- Header now pairs the app icon with the wordmark; the version sits as a small label so the name stays the focal point.
+- Saved snapshots are named `spercam-snapshot-<timestamp>.png`.
+- New icon set: `favicon.svg` (vector, scales from 16px to any size), `apple-touch-icon.png` (180px), `icon-192.png`, and `icon-512.png`.
+- Icon design: a camera body and lens on a navy plate with the same cyan accent as the interface, no gradient, so it stays readable at favicon size.
+- Dark interface kept for a camera tool: a dark surround keeps the video the brightest thing on screen and limits glare.
+
 ### d8f9bff: Drag-out snapshot finished
 
 - Snapshot can be dragged out of the browser as a real image file.
