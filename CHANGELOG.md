@@ -5,6 +5,10 @@ Each entry matches a commit in this repository.
 
 ## 2026-12-05
 
+### Polish README.md layout and reference sections
+
+- Rebuilt `README.md` with a centered SVG brand hero, quick-jump section links, a three-stage Mermaid capture and export pipeline, concrete stamp vs filename comparison, desktop and mobile ASCII layout diagrams, control reference table, and a collapsible repository and color token reference.
+
 ### Export filename format HHMMSS_DDMMYYYY_PIC.png
 
 - Updated captured and dragged PNG filenames in `index.html` from `spercam-snapshot-<timestamp>.png` to `<HHMMSS>_<DDMMYYYY>_<PIC>.png` (for example `091030_10122026_ADYA.png`), sanitizing any path-unsafe characters in custom PIC names so Chromium `DownloadURL` drag and direct saves work cleanly.
