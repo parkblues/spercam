@@ -170,6 +170,7 @@ Custom entries with spaces or OS-reserved characters (`\ / : * ? " < > |`) are p
 | [DESIGN.md](DESIGN.md) | Visual direction (`ENERGY 2 / RHYTHM 2 / MOTION 1`), contrast palette, breakpoints, and decision log |
 | [README.md](README.md) | Workflow diagrams, stamp specs, control reference, state matrix, and usage guide |
 | [CHANGELOG.md](CHANGELOG.md) | Commit-matched change history, newest first |
+| [LICENSE](LICENSE) | MIT License (2026 Rey Florencio, Client: Perum Percetakan Uang RI) |
 | [favicon.svg](favicon.svg) | Vector camera icon (`#0f172a` plate, `#38bdf8` camera body) used as favicon and header mark |
 | [apple-touch-icon.png](apple-touch-icon.png) | 180x180 iOS home-screen icon referenced in `<head>` |
 | [icon-192.png](icon-192.png) | 192x192 PNG icon asset stored in repo |
@@ -209,3 +210,10 @@ Then open `http://localhost:8000` (or the port printed by `serve`) in a desktop 
 
 - [DESIGN.md](DESIGN.md) for palette contrast ratios, layout breakpoints, and R-31 design rationale.
 - [CHANGELOG.md](CHANGELOG.md) for the chronological record of commits in this repository.
+
+## License
+
+Licensed under the [MIT License](LICENSE).
+
+- Copyright (c) 2026 Rey Florencio
+- Client: Perum Percetakan Uang RI

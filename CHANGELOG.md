@@ -5,6 +5,11 @@ Each entry matches a commit in this repository.
 
 ## 2026-12-05
 
+### Add MIT License
+
+- Added `LICENSE` (MIT License, Copyright 2026 Rey Florencio, Client: Perum Percetakan Uang RI).
+- Referenced `LICENSE` in `README.md` repository table and added a `License` section.
+
 ### Polish README.md layout and reference sections
 
 - Rebuilt `README.md` with a centered SVG brand hero, quick-jump section links, a three-stage Mermaid capture and export pipeline, concrete stamp vs filename comparison, desktop and mobile ASCII layout diagrams, control reference table, and a collapsible repository and color token reference.
