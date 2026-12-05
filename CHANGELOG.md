@@ -5,6 +5,13 @@ Each entry matches a commit in this repository.
 
 ## 2026-12-05
 
+### Bottom-left capture timestamp and PIC selector
+
+- Added a `PIC` dropdown next to `Capture Photo` with options `ADYA`, `NAB`, `HIL`, `FAD`, `NAM`, and `SATPAM`, populated from an editable `PIC_OPTIONS` array at the top of `<script>` in `index.html` with inline instructions for adding, editing, or removing entries.
+- Persisted the selected PIC in `localStorage` (`spercam.selectedPic`) and included the active PIC in the snapshot dock metadata readout (`<PIC> · HH:MM:SS · <size> KB`) and image `alt` text.
+- Added `drawCaptureStamp` to burn a translucent bottom-left stamp (`HH:MM:SS | DD-MM-YYYY` above the selected PIC) onto every exported `1280x720` PNG after `context.restore()`, keeping stamp text upright even when `Mirror: On` is active.
+- Updated `README.md` workflow diagram, specifications table, and customization section to document the stamp and `PIC_OPTIONS`.
+
 ### Optical Instrument UI refresh, DESIGN.md, and README.md
 
 - Redesigned `index.html` using an Optical Instrument darkroom direction (`#0b1120` canvas, `#111a2e` shell, `#38bdf8` cyan accent, subtle 14px viewport corner brackets, and 160ms shutter flash with `prefers-reduced-motion` support) while keeping the desktop left snapshot dock and mobile stacked layout.

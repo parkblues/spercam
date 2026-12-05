@@ -13,9 +13,10 @@ flowchart LR
     Off -->|Enable Camera / Turn On| Request
     Err -->|Retry Camera| Request
 
-    Live -->|Mirror toggle / Camera switch| Live
+    Live -->|Mirror toggle / Camera switch / PIC select| Live
     Live -->|Capture Photo or Space key| Crop["Center 16:9 crop onto 1280x720 canvas (mirrored if active)"]
-    Crop --> Encode["Single canvas.toBlob('image/png')"]
+    Crop --> Stamp["Draw bottom-left stamp (HH:MM:SS | DD-MM-YYYY + PIC)"]
+    Stamp --> Encode["Single canvas.toBlob('image/png')"]
     Encode --> Blob["Object URL -> Save PNG / anchor download"]
     Encode --> Reader["FileReader data URL -> draggable img preview"]
     Blob --> Drag["Chromium DownloadURL or native img drag"]
@@ -31,7 +32,9 @@ flowchart LR
 | Output format | `image/png` | Single `canvas.toBlob` call per capture |
 | File naming pattern | `spercam-snapshot-<unix_ms>.png` | Assigned to `<a download>` and `DownloadURL` |
 | Audio capture | Disabled (`audio: false`) | Video-only `getUserMedia` constraint |
-| Mirror behavior | Preview and exported PNG match | Applies `scaleX(-1)` on `<video>` and canvas draw |
+| Mirror behavior | Preview and exported PNG match | Applies `scaleX(-1)` on `<video>` and canvas draw; stamp stays upright |
+| Capture stamp | Bottom-left overlay (`HH:MM:SS \| DD-MM-YYYY` + `PIC`) | Rendered onto `<canvas>` after `context.restore()` |
+| Default PIC options | `ADYA`, `NAB`, `HIL`, `FAD`, `NAM`, `SATPAM` | Editable `PIC_OPTIONS` array in `index.html`, saved in `localStorage` |
 | Capture shortcut | `Space` key | Active when stream is live and focus is not on a form control |
 | Layout breakpoints | `> 760px` (2-col), `<= 760px` (1-col), `<= 480px` (phone) | CSS media queries |
 | Minimum tap target | `44px` height | Applied to all buttons and `<select>` controls |
@@ -43,11 +46,11 @@ flowchart LR
 | State | Trigger | Viewport / Dock Behavior | Available Actions |
 |---|---|---|---|
 | Connecting | `DOMContentLoaded`, `Enable Camera`, `Retry Camera`, or camera switch | Spinner overlay (`Connecting to camera...`) and amber `Requesting camera...` status | Wait for permission prompt |
-| Live | `getUserMedia` resolves | Live 16:9 video with corner reticle and green `Live · WxH` status | `Capture Photo` (`Space`), device `<select>`, `Mirror`, `Turn Off` |
+| Live | `getUserMedia` resolves | Live 16:9 video with corner reticle and green `Live · WxH` status | `Capture Photo` (`Space`), `PIC` dropdown, device `<select>`, `Mirror`, `Turn Off` |
 | Offline | Clicking `Turn Off` | Dark overlay (`Camera is off`) and `Camera offline` status | `Enable Camera`, `Turn On`, `Mirror` |
 | Error | Permission denied (`NotAllowedError`), missing camera (`NotFoundError`), device busy (`NotReadableError`), track ended, or non-HTTPS origin | Red alert panel (`role="alert"`) with specific cause and `Camera unavailable` / `Camera disconnected` status | `Retry Camera`, `Mirror` |
 | Snapshot Empty | Initial load or clicking `Clear` | Dashed preview well (`No snapshot yet`) with `Ready` meta readout | Capture a live frame first |
-| Snapshot Captured | `Capture Photo` or `Space` completes | Preview image, `HH:MM:SS · <size> KB` readout, and enabled dock controls | Drag preview out, click preview, `Save PNG`, `Clear` |
+| Snapshot Captured | `Capture Photo` or `Space` completes | Preview image with bottom-left stamp, `<PIC> · HH:MM:SS · <size> KB` readout, and enabled dock controls | Drag preview out, click preview, `Save PNG`, `Clear` |
 
 ## Browser Export Behavior
 
@@ -85,6 +88,10 @@ npx serve .
 ```
 
 Then open `http://localhost:8000` (or the port printed by `serve`) in a desktop or mobile browser.
+
+## Customizing PIC Options
+
+The `PIC` dropdown values live in `PIC_OPTIONS` near the top of the `<script>` block in [index.html](index.html). Edit, add, or remove string entries in that array and reload the page; the dropdown updates automatically and stores the last chosen name under `localStorage` key `spercam.selectedPic`.
 
 ## Related Documents
 

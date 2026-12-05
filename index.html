@@ -468,10 +468,28 @@
 
         .controls {
             display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .primary-controls {
+            display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 10px;
             flex-wrap: wrap;
+        }
+
+        .pic-field {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .pic-field label {
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--text-secondary);
         }
 
         .secondary-controls {
@@ -482,7 +500,8 @@
         }
 
         button,
-        .device-select {
+        .device-select,
+        .pic-select {
             min-height: var(--tap-min);
             font-family: inherit;
             font-size: 0.88rem;
@@ -496,7 +515,8 @@
         }
 
         button:disabled,
-        .device-select:disabled {
+        .device-select:disabled,
+        .pic-select:disabled {
             background-color: #182236;
             border-color: rgba(148, 163, 184, 0.14);
             color: #7b8da6;
@@ -562,16 +582,26 @@
             border-color: var(--border-strong);
         }
 
-        .device-select {
+        .device-select,
+        .pic-select {
+            height: var(--tap-min);
             background-color: var(--bg-well);
             color: var(--text-primary);
             border: 1px solid var(--border-strong);
             padding: 0 12px;
+        }
+
+        .device-select {
             max-width: 210px;
             text-overflow: ellipsis;
         }
 
-        .device-select:hover:not(:disabled) {
+        .pic-select {
+            min-width: 124px;
+        }
+
+        .device-select:hover:not(:disabled),
+        .pic-select:hover:not(:disabled) {
             background-color: var(--bg-well-hover);
             border-color: var(--accent);
         }
@@ -632,12 +662,7 @@
             }
 
             .controls {
-                flex-direction: column;
                 align-items: stretch;
-            }
-
-            .btn-capture {
-                width: 100%;
             }
 
             .secondary-controls {
@@ -663,6 +688,23 @@
                 padding-right: 14px;
             }
 
+            .primary-controls {
+                display: grid;
+                grid-template-columns: 1fr;
+            }
+
+            .btn-capture {
+                width: 100%;
+            }
+
+            .pic-field {
+                width: 100%;
+            }
+
+            .pic-select {
+                flex: 1 1 auto;
+            }
+
             .secondary-controls {
                 display: grid;
                 grid-template-columns: 1fr 1fr;
@@ -670,6 +712,7 @@
 
             .device-select {
                 grid-column: 1 / -1;
+                width: 100%;
             }
 
             .btn-capture kbd {
@@ -762,10 +805,17 @@
                 </div>
 
                 <div class="controls">
-                    <button id="snapBtn" type="button" class="btn-primary btn-capture" disabled>
-                        <span>Capture Photo</span>
-                        <kbd aria-hidden="true">Space</kbd>
-                    </button>
+                    <div class="primary-controls">
+                        <button id="snapBtn" type="button" class="btn-primary btn-capture" disabled>
+                            <span>Capture Photo</span>
+                            <kbd aria-hidden="true">Space</kbd>
+                        </button>
+
+                        <div class="pic-field">
+                            <label for="picSelect">PIC</label>
+                            <select id="picSelect" class="pic-select"></select>
+                        </div>
+                    </div>
 
                     <div class="secondary-controls">
                         <label class="sr-only" for="cameraSelect">Camera device</label>
@@ -786,11 +836,24 @@
     </div>
 
     <script>
+        // Edit, add, or remove PIC names below; the PIC dropdown updates automatically.
+        // Keep at least one string entry so every captured photo carries a PIC label.
+        const PIC_OPTIONS = [
+            'ADYA',
+            'NAB',
+            'HIL',
+            'FAD',
+            'NAM',
+            'SATPAM'
+        ];
+        const PIC_STORAGE_KEY = 'spercam.selectedPic';
+
         const video = document.getElementById('video');
         const canvas = document.getElementById('canvas');
         const startBtn = document.getElementById('startBtn');
         const retryBtn = document.getElementById('retryBtn');
         const snapBtn = document.getElementById('snapBtn');
+        const picSelect = document.getElementById('picSelect');
         const saveBtn = document.getElementById('saveBtn');
         const clearBtn = document.getElementById('clearBtn');
         const mirrorBtn = document.getElementById('mirrorBtn');
@@ -998,6 +1061,85 @@
             previewArea.classList.remove('has-snapshot');
         }
 
+        function pad2(value) {
+            return String(value).padStart(2, '0');
+        }
+
+        function initPicSelect() {
+            picSelect.innerHTML = '';
+            PIC_OPTIONS.forEach((name) => {
+                const option = document.createElement('option');
+                option.value = name;
+                option.textContent = name;
+                picSelect.appendChild(option);
+            });
+
+            if (PIC_OPTIONS.length === 0) {
+                picSelect.disabled = true;
+                return;
+            }
+
+            try {
+                const savedPic = localStorage.getItem(PIC_STORAGE_KEY);
+                if (savedPic && PIC_OPTIONS.includes(savedPic)) {
+                    picSelect.value = savedPic;
+                    return;
+                }
+            } catch (err) {
+                // Ignore storage blocks and keep the first configured PIC active.
+            }
+            picSelect.value = PIC_OPTIONS[0];
+        }
+
+        function drawCaptureStamp(context, canvasWidth, canvasHeight, line1, line2) {
+            const stampFontStack = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            const line1Font = `600 24px ${stampFontStack}`;
+            const line2Font = `700 26px ${stampFontStack}`;
+            const padX = 16;
+            const padY = 12;
+            const lineGap = 6;
+            const line1Height = 24;
+            const line2Height = 26;
+            const margin = 28;
+
+            context.save();
+            context.textAlign = 'left';
+            context.textBaseline = 'top';
+
+            context.font = line1Font;
+            const line1Width = context.measureText(line1).width;
+            context.font = line2Font;
+            const line2Width = line2 ? context.measureText(line2).width : 0;
+
+            const boxWidth = Math.ceil(Math.max(line1Width, line2Width) + padX * 2);
+            const boxHeight = padY * 2 + line1Height + (line2 ? lineGap + line2Height : 0);
+            const boxX = margin;
+            const boxY = canvasHeight - margin - boxHeight;
+
+            context.fillStyle = 'rgba(8, 18, 33, 0.78)';
+            context.strokeStyle = 'rgba(241, 245, 249, 0.22)';
+            context.lineWidth = 1.5;
+            context.beginPath();
+            if (typeof context.roundRect === 'function') {
+                context.roundRect(boxX, boxY, boxWidth, boxHeight, 8);
+            } else {
+                context.rect(boxX, boxY, boxWidth, boxHeight);
+            }
+            context.fill();
+            context.stroke();
+
+            context.font = line1Font;
+            context.fillStyle = '#f1f5f9';
+            context.fillText(line1, boxX + padX, boxY + padY);
+
+            if (line2) {
+                context.font = line2Font;
+                context.fillStyle = '#38bdf8';
+                context.fillText(line2, boxX + padX, boxY + padY + line1Height + lineGap);
+            }
+            context.restore();
+        }
+
         function captureSnapshot() {
             if (!stream) return;
 
@@ -1031,20 +1173,22 @@
             );
             context.restore();
 
+            const now = new Date();
+            const timeLabel = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+            const dateLabel = `${pad2(now.getDate())}-${pad2(now.getMonth() + 1)}-${now.getFullYear()}`;
+            const picName = picSelect.value || PIC_OPTIONS[0] || '';
+            const stampLine1 = `${timeLabel} | ${dateLabel}`;
+
+            // Draw the stamp after context.restore() so Mirror: On never flips the text.
+            drawCaptureStamp(context, canvas.width, canvas.height, stampLine1, picName);
+
             triggerShutterFlash();
 
             // Single PNG encode feeds both the blob download and FileReader drag image.
             canvas.toBlob((blob) => {
                 if (!blob) return;
 
-                const now = new Date();
                 const fileName = `spercam-snapshot-${now.getTime()}.png`;
-                const timeLabel = now.toLocaleTimeString([], {
-                    hour12: false,
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    second: '2-digit'
-                });
                 const sizeKb = Math.max(1, Math.round(blob.size / 1024));
 
                 if (currentBlobUrl) {
@@ -1055,14 +1199,18 @@
                 const reader = new FileReader();
                 reader.onload = () => {
                     snapshotImg.src = reader.result;
-                    snapshotImg.alt = `Captured snapshot from ${timeLabel}`;
+                    snapshotImg.alt = picName
+                        ? `Captured snapshot by ${picName} on ${dateLabel} at ${timeLabel}`
+                        : `Captured snapshot on ${dateLabel} at ${timeLabel}`;
                     snapshotImg.hidden = false;
                 };
                 reader.readAsDataURL(blob);
 
                 snapshotLink.href = currentBlobUrl;
                 snapshotLink.download = fileName;
-                snapshotMeta.textContent = `${timeLabel} \u00b7 ${sizeKb} KB`;
+                snapshotMeta.textContent = picName
+                    ? `${picName} \u00b7 ${timeLabel} \u00b7 ${sizeKb} KB`
+                    : `${timeLabel} \u00b7 ${sizeKb} KB`;
                 saveBtn.disabled = false;
                 clearBtn.disabled = false;
                 previewArea.classList.add('has-snapshot');
@@ -1099,6 +1247,14 @@
                 stopCamera('offline');
             } else {
                 startCamera(selectedDeviceId);
+            }
+        });
+
+        picSelect.addEventListener('change', () => {
+            try {
+                localStorage.setItem(PIC_STORAGE_KEY, picSelect.value);
+            } catch (err) {
+                // Ignore storage write errors in restricted browser contexts.
             }
         });
 
@@ -1141,6 +1297,7 @@
         });
 
         window.addEventListener('DOMContentLoaded', () => {
+            initPicSelect();
             startCamera('');
         });
     </script>
