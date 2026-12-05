@@ -8,13 +8,29 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <style>
         :root {
-            --bg-color: #0f172a;
-            --panel-bg: #1e293b;
-            --accent-color: #38bdf8;
-            --accent-hover: #0ea5e9;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --radius: 12px;
+            --bg-canvas: #0b1120;
+            --bg-shell: #111a2e;
+            --bg-well: #162138;
+            --bg-well-hover: #1d2b48;
+            --border-subtle: rgba(148, 163, 184, 0.22);
+            --border-strong: rgba(148, 163, 184, 0.38);
+            --text-primary: #f1f5f9;
+            --text-secondary: #9fb0c7;
+            --accent: #38bdf8;
+            --accent-hover: #5ccbfa;
+            --accent-active: #0ea5e9;
+            --accent-ink: #081221;
+            --state-live-dot: #34d399;
+            --state-live-text: #6ee7b7;
+            --state-loading: #fbbf24;
+            --state-error-text: #fca5a5;
+            --state-error-bg: rgba(239, 68, 68, 0.12);
+            --state-error-border: rgba(248, 113, 113, 0.35);
+            --radius-shell: 16px;
+            --radius-viewport: 10px;
+            --radius-control: 8px;
+            --radius-kbd: 4px;
+            --tap-min: 44px;
         }
 
         * {
@@ -25,173 +41,209 @@
 
         body {
             font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-main);
+            background-color: var(--bg-canvas);
+            color: var(--text-primary);
             min-height: 100vh;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             padding: 20px;
+            line-height: 1.45;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        a[href],
+        button:not(:disabled),
+        select:not(:disabled) {
+            cursor: pointer;
+        }
+
+        button:disabled,
+        select:disabled {
+            cursor: not-allowed;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
         }
 
         .container {
             width: 100%;
-            max-width: 860px;
-            background-color: var(--panel-bg);
-            border-radius: var(--radius);
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+            max-width: 960px;
+            background-color: var(--bg-shell);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-shell);
+            box-shadow: 0 18px 40px -12px rgba(2, 6, 23, 0.65);
             overflow: hidden;
             display: flex;
             flex-direction: column;
         }
 
-        header {
-            padding: 20px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        .app-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-subtle);
             display: flex;
             align-items: center;
-            justify-content: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
             gap: 10px;
         }
 
         .brand-icon {
-            width: 32px;
-            height: 32px;
+            width: 30px;
+            height: 30px;
             flex-shrink: 0;
+            display: block;
         }
 
         h1 {
-            font-size: 1.45rem;
-            font-weight: 600;
-            letter-spacing: -0.02em;
+            font-size: 1.25rem;
+            font-weight: 650;
+            letter-spacing: -0.015em;
             display: flex;
             align-items: baseline;
             gap: 8px;
         }
 
         .version {
-            font-size: 0.8rem;
+            font-size: 0.78rem;
             font-weight: 600;
-            color: var(--accent-color);
+            color: var(--accent);
             font-variant-numeric: tabular-nums;
         }
 
-        .viewport {
-            position: relative;
-            width: 100%;
-            background-color: #000;
-            display: flex;
+        .status-readout {
+            display: inline-flex;
             align-items: center;
-            justify-content: center;
-            aspect-ratio: 16 / 9;
-            overflow: hidden;
-            border-radius: 10px;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: var(--radius-control);
+            background-color: var(--bg-well);
+            border: 1px solid var(--border-subtle);
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            font-variant-numeric: tabular-nums;
         }
 
-        video, canvas {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--text-secondary);
+            flex-shrink: 0;
         }
 
-        canvas {
-            display: none;
+        .status-readout[data-state="live"] {
+            color: var(--state-live-text);
+            border-color: rgba(52, 211, 153, 0.32);
         }
 
-        .placeholder {
-            position: absolute;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            color: var(--text-muted);
-            gap: 10px;
-            padding: 20px;
-            text-align: center;
+        .status-readout[data-state="live"] .status-dot {
+            background-color: var(--state-live-dot);
+        }
+
+        .status-readout[data-state="loading"] {
+            color: var(--state-loading);
+            border-color: rgba(251, 191, 36, 0.32);
+        }
+
+        .status-readout[data-state="loading"] .status-dot {
+            background-color: var(--state-loading);
+        }
+
+        .status-readout[data-state="error"] {
+            color: var(--state-error-text);
+            background-color: var(--state-error-bg);
+            border-color: var(--state-error-border);
+        }
+
+        .status-readout[data-state="error"] .status-dot {
+            background-color: var(--state-error-text);
         }
 
         .app-body {
             display: grid;
-            grid-template-columns: 220px 1fr;
+            grid-template-columns: 256px minmax(0, 1fr);
             align-items: start;
             gap: 20px;
             padding: 20px;
         }
 
-        .stage {
+        .snapshot-dock {
             display: flex;
             flex-direction: column;
-            gap: 16px;
+            gap: 10px;
+            background-color: var(--bg-well);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-viewport);
+            padding: 14px;
             min-width: 0;
         }
 
-        .controls {
+        .dock-header {
             display: flex;
-            justify-content: center;
-        }
-
-        button {
-            background-color: var(--accent-color);
-            color: #0f172a;
-            border: none;
-            padding: 12px 24px;
-            font-size: 0.95rem;
-            font-weight: 600;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: background-color 0.2s, transform 0.1s;
-        }
-
-        button:hover {
-            background-color: var(--accent-hover);
-        }
-
-        button:active {
-            transform: scale(0.98);
-        }
-
-        button:disabled {
-            background-color: #334155;
-            color: var(--text-muted);
-            cursor: not-allowed;
-            transform: none;
-        }
-
-        .preview-area {
-            width: 100%;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
+            align-items: baseline;
+            justify-content: space-between;
             gap: 8px;
         }
 
-        .preview-empty {
-            font-size: 0.75rem;
-            color: var(--text-muted);
+        .dock-header h2 {
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .meta-readout {
+            font-size: 0.76rem;
+            color: var(--text-secondary);
+            font-variant-numeric: tabular-nums;
+            text-align: right;
         }
 
         .draggable-preview {
+            position: relative;
             width: 100%;
             aspect-ratio: 16 / 9;
-            border-radius: 8px;
-            border: 2px dashed rgba(255, 255, 255, 0.25);
+            border-radius: var(--radius-control);
+            border: 1px dashed var(--border-strong);
             display: flex;
             align-items: center;
             justify-content: center;
             overflow: hidden;
-            background: #000;
+            background-color: #070c17;
+            color: var(--text-secondary);
             text-decoration: none;
-            transition: border-color 0.2s, transform 0.2s;
+            transition: border-color 0.16s ease, transform 0.12s ease;
         }
 
         .draggable-preview[href] {
+            border-style: solid;
+            border-color: var(--border-strong);
             cursor: grab;
         }
 
         .draggable-preview[href]:hover {
-            border-color: var(--accent-color);
+            border-color: var(--accent);
         }
 
         .draggable-preview[href]:active {
@@ -199,45 +251,365 @@
             transform: scale(0.99);
         }
 
-        .draggable-preview:focus-visible {
-            outline: 3px solid var(--accent-color);
-            outline-offset: 3px;
-        }
-
         .draggable-preview img {
             width: 100%;
             height: 100%;
             object-fit: cover;
+            display: block;
             cursor: grab;
             -webkit-user-drag: element;
+        }
+
+        .draggable-preview img[hidden] {
+            display: none;
         }
 
         .draggable-preview img:active {
             cursor: grabbing;
         }
 
-        .hint {
-            font-size: 0.72rem;
-            color: var(--text-muted);
+        .preview-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 10px;
             text-align: center;
+        }
+
+        .preview-empty-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .preview-empty-sub {
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+        }
+
+        .snapshot-dock.has-snapshot .preview-empty,
+        .snapshot-dock.has-snapshot .preview-reticle {
             display: none;
         }
 
-        .preview-area.has-snapshot .hint {
+        .dock-actions {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 8px;
+        }
+
+        .hint {
+            font-size: 0.76rem;
+            color: var(--text-secondary);
+            min-height: 1.4em;
+        }
+
+        .snapshot-dock:not(.has-snapshot) .hint {
+            visibility: hidden;
+        }
+
+        .stage {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-width: 0;
+        }
+
+        .viewport {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background-color: #050912;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-viewport);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        video,
+        canvas {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
             display: block;
         }
 
-        .preview-area.has-snapshot .preview-empty {
+        video.is-mirrored {
+            transform: scaleX(-1);
+        }
+
+        canvas {
             display: none;
         }
 
-        .error-msg {
-            color: #f87171;
-            font-size: 0.9rem;
-            margin-top: 8px;
+        .reticle {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            border-color: rgba(241, 245, 249, 0.35);
+            border-style: solid;
+            border-width: 0;
+            pointer-events: none;
+            z-index: 2;
         }
 
-        /* Below tablet width the sidebar would squeeze the video, so it drops underneath */
+        .reticle-tl {
+            top: 10px;
+            left: 10px;
+            border-top-width: 2px;
+            border-left-width: 2px;
+        }
+
+        .reticle-tr {
+            top: 10px;
+            right: 10px;
+            border-top-width: 2px;
+            border-right-width: 2px;
+        }
+
+        .reticle-bl {
+            bottom: 10px;
+            left: 10px;
+            border-bottom-width: 2px;
+            border-left-width: 2px;
+        }
+
+        .reticle-br {
+            bottom: 10px;
+            right: 10px;
+            border-bottom-width: 2px;
+            border-right-width: 2px;
+        }
+
+        .preview-reticle {
+            width: 10px;
+            height: 10px;
+            border-color: rgba(159, 176, 199, 0.38);
+        }
+
+        .preview-reticle.reticle-tl { top: 7px; left: 7px; }
+        .preview-reticle.reticle-tr { top: 7px; right: 7px; }
+        .preview-reticle.reticle-bl { bottom: 7px; left: 7px; }
+        .preview-reticle.reticle-br { bottom: 7px; right: 7px; }
+
+        .shutter-flash {
+            position: absolute;
+            inset: 0;
+            background-color: #ffffff;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        .shutter-flash.is-flashing {
+            animation: shutter-pulse 160ms ease-out;
+        }
+
+        @keyframes shutter-pulse {
+            0% { opacity: 0.55; }
+            100% { opacity: 0; }
+        }
+
+        .viewport-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 20px;
+            text-align: center;
+            background-color: rgba(11, 17, 32, 0.9);
+            z-index: 4;
+        }
+
+        .viewport-overlay[hidden] {
+            display: none;
+        }
+
+        .overlay-title {
+            font-size: 0.98rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .overlay-detail {
+            font-size: 0.86rem;
+            color: var(--text-secondary);
+            max-width: 38ch;
+        }
+
+        .error-detail {
+            color: var(--state-error-text);
+            background-color: var(--state-error-bg);
+            border: 1px solid var(--state-error-border);
+            border-radius: var(--radius-control);
+            padding: 10px 14px;
+            font-size: 0.85rem;
+            max-width: 42ch;
+        }
+
+        .spinner {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2.5px solid var(--border-strong);
+            border-top-color: var(--accent);
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .secondary-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        button,
+        .device-select {
+            min-height: var(--tap-min);
+            font-family: inherit;
+            font-size: 0.88rem;
+            font-weight: 600;
+            border-radius: var(--radius-control);
+            transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+        }
+
+        button:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+
+        button:disabled,
+        .device-select:disabled {
+            background-color: #182236;
+            border-color: rgba(148, 163, 184, 0.14);
+            color: #7b8da6;
+            transform: none;
+        }
+
+        .btn-primary {
+            background-color: var(--accent);
+            color: var(--accent-ink);
+            border: 1px solid var(--accent);
+            padding: 10px 18px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background-color: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+
+        .btn-primary:active:not(:disabled) {
+            background-color: var(--accent-active);
+            border-color: var(--accent-active);
+        }
+
+        .btn-secondary {
+            background-color: var(--bg-well);
+            color: var(--text-primary);
+            border: 1px solid var(--border-strong);
+            padding: 10px 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background-color: var(--bg-well-hover);
+            border-color: var(--accent);
+        }
+
+        .btn-secondary[aria-pressed="true"] {
+            border-color: var(--accent);
+            background-color: rgba(56, 189, 248, 0.14);
+            color: var(--accent);
+        }
+
+        .btn-ghost {
+            background-color: transparent;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-subtle);
+            padding: 10px 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-ghost:hover:not(:disabled) {
+            background-color: var(--bg-well);
+            color: var(--text-primary);
+            border-color: var(--border-strong);
+        }
+
+        .device-select {
+            background-color: var(--bg-well);
+            color: var(--text-primary);
+            border: 1px solid var(--border-strong);
+            padding: 0 12px;
+            max-width: 210px;
+            text-overflow: ellipsis;
+        }
+
+        .device-select:hover:not(:disabled) {
+            background-color: var(--bg-well-hover);
+            border-color: var(--accent);
+        }
+
+        .device-select[hidden] {
+            display: none;
+        }
+
+        kbd {
+            font-family: inherit;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: var(--radius-kbd);
+            background-color: rgba(8, 18, 33, 0.18);
+            border: 1px solid rgba(8, 18, 33, 0.28);
+            color: inherit;
+        }
+
+        .btn-primary:disabled kbd {
+            background-color: rgba(148, 163, 184, 0.12);
+            border-color: rgba(148, 163, 184, 0.22);
+        }
+
+        .app-footer {
+            padding: 12px 20px;
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Below tablet width, stack the live stage above the snapshot dock so video keeps full width */
         @media (max-width: 760px) {
             .container {
                 max-width: 680px;
@@ -252,89 +624,386 @@
                 order: 1;
             }
 
-            .preview-area {
+            .snapshot-dock {
                 order: 2;
-                max-width: 260px;
+                width: 100%;
+                max-width: 360px;
                 margin: 0 auto;
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .btn-capture {
+                width: 100%;
+            }
+
+            .secondary-controls {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .device-select {
+                flex: 1 1 160px;
+                max-width: none;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 12px;
+            }
+
+            .app-header,
+            .app-body,
+            .app-footer {
+                padding-left: 14px;
+                padding-right: 14px;
+            }
+
+            .secondary-controls {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .device-select {
+                grid-column: 1 / -1;
+            }
+
+            .btn-capture kbd {
+                display: none;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                transition-duration: 0.01ms !important;
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
             }
         }
     </style>
 </head>
 <body>
-
     <div class="container">
-        <header>
-            <img class="brand-icon" src="favicon.svg" alt="" width="32" height="32">
-            <h1>SPERCAM <span class="version">V.01</span></h1>
+        <header class="app-header">
+            <div class="brand">
+                <img class="brand-icon" src="favicon.svg" alt="" width="30" height="30">
+                <h1>SPERCAM <span class="version">V.01</span></h1>
+            </div>
+            <div class="status-readout" id="cameraStatus" role="status" aria-live="polite" data-state="offline">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span id="cameraStatusText">Camera offline</span>
+            </div>
         </header>
 
-        <div class="app-body">
-            <div class="preview-area" id="previewArea">
+        <main class="app-body">
+            <aside class="snapshot-dock" id="previewArea" aria-labelledby="dockHeading">
+                <div class="dock-header">
+                    <h2 id="dockHeading">Snapshot</h2>
+                    <span class="meta-readout" id="snapshotMeta">Ready</span>
+                </div>
+
                 <a class="draggable-preview" id="snapshotLink" download="spercam-snapshot.png"
                    aria-label="Captured snapshot. Drag to a folder or click to save.">
-                    <span class="preview-empty">No snapshot yet</span>
-                    <img id="snapshotImg" alt="" draggable="true" hidden />
+                    <span class="reticle preview-reticle reticle-tl" aria-hidden="true"></span>
+                    <span class="reticle preview-reticle reticle-tr" aria-hidden="true"></span>
+                    <span class="reticle preview-reticle reticle-bl" aria-hidden="true"></span>
+                    <span class="reticle preview-reticle reticle-br" aria-hidden="true"></span>
+                    <span class="preview-empty">
+                        <span class="preview-empty-title">No snapshot yet</span>
+                        <span class="preview-empty-sub">Capture a frame to save or drag out.</span>
+                    </span>
+                    <img id="snapshotImg" width="1280" height="720" alt="" draggable="true" hidden>
                 </a>
-                <div class="hint">Drag it out, or click to save.</div>
-            </div>
 
-            <div class="stage">
+                <div class="dock-actions">
+                    <button id="saveBtn" type="button" class="btn-secondary" disabled>Save PNG</button>
+                    <button id="clearBtn" type="button" class="btn-ghost" disabled>Clear</button>
+                </div>
+
+                <p class="hint" id="snapshotHint">Drag preview to a folder or click Save PNG.</p>
+            </aside>
+
+            <section class="stage" aria-labelledby="stageHeading">
+                <h2 id="stageHeading" class="sr-only">Live camera view</h2>
+
                 <div class="viewport">
-                    <video id="video" autoplay playsinline muted></video>
-                    <canvas id="canvas"></canvas>
-                    <div id="placeholder" class="placeholder">
-                        <p>Camera is offline or waiting for permission.</p>
-                        <button id="startBtn" style="margin-top: 8px;">Enable Camera</button>
-                        <p id="errorMsg" class="error-msg"></p>
+                    <video id="video" width="1280" height="720" autoplay playsinline muted></video>
+                    <canvas id="canvas" width="1280" height="720" aria-hidden="true"></canvas>
+
+                    <span class="reticle reticle-tl" aria-hidden="true"></span>
+                    <span class="reticle reticle-tr" aria-hidden="true"></span>
+                    <span class="reticle reticle-bl" aria-hidden="true"></span>
+                    <span class="reticle reticle-br" aria-hidden="true"></span>
+                    <div class="shutter-flash" id="shutterFlash" aria-hidden="true"></div>
+
+                    <div id="loadingState" class="viewport-overlay" hidden>
+                        <div class="spinner" aria-hidden="true"></div>
+                        <p class="overlay-title">Connecting to camera...</p>
+                        <p class="overlay-detail">Allow browser camera access if prompted.</p>
+                    </div>
+
+                    <div id="offlineState" class="viewport-overlay">
+                        <p class="overlay-title">Camera is off</p>
+                        <p class="overlay-detail">Turn on the camera to preview and capture 16:9 PNG frames.</p>
+                        <button id="startBtn" type="button" class="btn-primary">Enable Camera</button>
+                    </div>
+
+                    <div id="errorState" class="viewport-overlay" role="alert" hidden>
+                        <p class="overlay-title">Camera unavailable</p>
+                        <p id="errorMsg" class="error-detail"></p>
+                        <button id="retryBtn" type="button" class="btn-primary">Retry Camera</button>
                     </div>
                 </div>
 
                 <div class="controls">
-                    <button id="snapBtn" disabled>Capture Photo</button>
+                    <button id="snapBtn" type="button" class="btn-primary btn-capture" disabled>
+                        <span>Capture Photo</span>
+                        <kbd aria-hidden="true">Space</kbd>
+                    </button>
+
+                    <div class="secondary-controls">
+                        <label class="sr-only" for="cameraSelect">Camera device</label>
+                        <select id="cameraSelect" class="device-select" disabled>
+                            <option value="">Default camera</option>
+                        </select>
+                        <button id="mirrorBtn" type="button" class="btn-secondary" aria-pressed="false">Mirror: Off</button>
+                        <button id="cameraToggleBtn" type="button" class="btn-ghost" disabled>Turn Off</button>
+                    </div>
                 </div>
-            </div>
-        </div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <span>16:9 PNG · 1280×720</span>
+            <span>Processed locally in your browser.</span>
+        </footer>
     </div>
 
     <script>
         const video = document.getElementById('video');
         const canvas = document.getElementById('canvas');
         const startBtn = document.getElementById('startBtn');
+        const retryBtn = document.getElementById('retryBtn');
         const snapBtn = document.getElementById('snapBtn');
-        const placeholder = document.getElementById('placeholder');
+        const saveBtn = document.getElementById('saveBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const mirrorBtn = document.getElementById('mirrorBtn');
+        const cameraToggleBtn = document.getElementById('cameraToggleBtn');
+        const cameraSelect = document.getElementById('cameraSelect');
+        const cameraStatus = document.getElementById('cameraStatus');
+        const cameraStatusText = document.getElementById('cameraStatusText');
+        const loadingState = document.getElementById('loadingState');
+        const offlineState = document.getElementById('offlineState');
+        const errorState = document.getElementById('errorState');
         const errorMsg = document.getElementById('errorMsg');
         const previewArea = document.getElementById('previewArea');
         const snapshotLink = document.getElementById('snapshotLink');
         const snapshotImg = document.getElementById('snapshotImg');
+        const snapshotMeta = document.getElementById('snapshotMeta');
+        const shutterFlash = document.getElementById('shutterFlash');
 
         let stream = null;
         let currentBlobUrl = null;
+        let isMirrored = false;
+        let selectedDeviceId = '';
+        let requestInFlight = false;
 
-        async function startCamera() {
-            try {
-                errorMsg.textContent = '';
-                stream = await navigator.mediaDevices.getUserMedia({ 
-                    video: { width: { ideal: 1280 }, height: { ideal: 720 } }, 
-                    audio: false 
+        function setStatus(state, text) {
+            cameraStatus.dataset.state = state;
+            cameraStatusText.textContent = text;
+        }
+
+        function showViewportState(state) {
+            loadingState.hidden = state !== 'loading';
+            offlineState.hidden = state !== 'offline';
+            errorState.hidden = state !== 'error';
+        }
+
+        function formatErrorMessage(err) {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                return 'Browser camera access requires HTTPS or localhost.';
+            }
+            if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+                return 'Camera permission was denied. Allow access in site settings and retry.';
+            }
+            if (err && (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError')) {
+                return 'No camera was detected on this device.';
+            }
+            if (err && (err.name === 'NotReadableError' || err.name === 'TrackStartError')) {
+                return 'Camera is currently in use by another application.';
+            }
+            return 'Could not access webcam. Check device connection and permissions.';
+        }
+
+        function handleTrackEnded() {
+            stopCamera('error');
+            errorMsg.textContent = 'Camera stream stopped. Reconnect the camera and retry.';
+            setStatus('error', 'Camera disconnected');
+            showViewportState('error');
+        }
+
+        function stopCamera(nextState) {
+            if (stream) {
+                stream.getTracks().forEach((track) => {
+                    track.removeEventListener('ended', handleTrackEnded);
+                    track.stop();
                 });
-                video.srcObject = stream;
-                placeholder.style.display = 'none';
-                snapBtn.disabled = false;
-            } catch (err) {
-                console.error('Error accessing media devices.', err);
-                errorMsg.textContent = 'Could not access webcam. Please check permissions or device connection.';
+                stream = null;
+            }
+
+            video.srcObject = null;
+            snapBtn.disabled = true;
+            cameraSelect.disabled = true;
+
+            if (nextState === 'offline') {
+                showViewportState('offline');
+                setStatus('offline', 'Camera offline');
+                cameraToggleBtn.textContent = 'Turn On';
+                cameraToggleBtn.disabled = false;
+            } else if (nextState === 'error') {
+                cameraToggleBtn.textContent = 'Turn On';
+                cameraToggleBtn.disabled = true;
             }
         }
 
-        startBtn.addEventListener('click', startCamera);
+        async function populateCameraList() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+                cameraSelect.hidden = true;
+                cameraSelect.disabled = true;
+                return;
+            }
 
-        snapBtn.addEventListener('click', () => {
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const videoInputs = devices.filter((device) => device.kind === 'videoinput');
+
+                cameraSelect.innerHTML = '';
+                if (videoInputs.length === 0) {
+                    cameraSelect.hidden = true;
+                    cameraSelect.disabled = true;
+                    return;
+                }
+
+                cameraSelect.hidden = false;
+                videoInputs.forEach((device, index) => {
+                    const option = document.createElement('option');
+                    option.value = device.deviceId;
+                    option.textContent = device.label || `Camera ${index + 1}`;
+                    cameraSelect.appendChild(option);
+                });
+
+                const activeTrack = stream && stream.getVideoTracks()[0];
+                const activeDeviceId = activeTrack && activeTrack.getSettings ? activeTrack.getSettings().deviceId : '';
+                if (activeDeviceId && videoInputs.some((device) => device.deviceId === activeDeviceId)) {
+                    selectedDeviceId = activeDeviceId;
+                } else if (!videoInputs.some((device) => device.deviceId === selectedDeviceId)) {
+                    selectedDeviceId = videoInputs[0].deviceId;
+                }
+
+                cameraSelect.value = selectedDeviceId;
+                cameraSelect.disabled = !stream || videoInputs.length <= 1;
+            } catch (err) {
+                cameraSelect.hidden = true;
+                cameraSelect.disabled = true;
+            }
+        }
+
+        async function startCamera(deviceId) {
+            if (requestInFlight) return;
+            requestInFlight = true;
+
+            stopCamera();
+            showViewportState('loading');
+            setStatus('loading', 'Requesting camera...');
+            cameraToggleBtn.disabled = true;
+            errorMsg.textContent = '';
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                requestInFlight = false;
+                errorMsg.textContent = formatErrorMessage(null);
+                showViewportState('error');
+                setStatus('error', 'Camera unavailable');
+                return;
+            }
+
+            const videoConstraints = {
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+            };
+            if (deviceId) {
+                videoConstraints.deviceId = { exact: deviceId };
+            }
+
+            try {
+                const mediaStream = await navigator.mediaDevices.getUserMedia({
+                    video: videoConstraints,
+                    audio: false
+                });
+                stream = mediaStream;
+                video.srcObject = mediaStream;
+
+                mediaStream.getVideoTracks().forEach((track) => {
+                    track.addEventListener('ended', handleTrackEnded);
+                });
+
+                showViewportState('live');
+                snapBtn.disabled = false;
+                cameraToggleBtn.textContent = 'Turn Off';
+                cameraToggleBtn.disabled = false;
+
+                if (video.videoWidth && video.videoHeight) {
+                    setStatus('live', `Live \u00b7 ${video.videoWidth}\u00d7${video.videoHeight}`);
+                } else {
+                    setStatus('live', 'Live');
+                }
+
+                await populateCameraList();
+            } catch (err) {
+                console.error('Error accessing media devices.', err);
+                errorMsg.textContent = formatErrorMessage(err);
+                showViewportState('error');
+                setStatus('error', 'Camera unavailable');
+                cameraToggleBtn.textContent = 'Turn On';
+                cameraToggleBtn.disabled = true;
+            } finally {
+                requestInFlight = false;
+            }
+        }
+
+        function triggerShutterFlash() {
+            shutterFlash.classList.remove('is-flashing');
+            void shutterFlash.offsetWidth;
+            shutterFlash.classList.add('is-flashing');
+        }
+
+        function clearSnapshot() {
+            if (currentBlobUrl) {
+                URL.revokeObjectURL(currentBlobUrl);
+                currentBlobUrl = null;
+            }
+            snapshotImg.hidden = true;
+            snapshotImg.removeAttribute('src');
+            snapshotImg.alt = '';
+            snapshotLink.removeAttribute('href');
+            snapshotLink.download = 'spercam-snapshot.png';
+            snapshotMeta.textContent = 'Ready';
+            saveBtn.disabled = true;
+            clearBtn.disabled = true;
+            previewArea.classList.remove('has-snapshot');
+        }
+
+        function captureSnapshot() {
             if (!stream) return;
 
-            // Capture 16:9 cropped frame matching the video view
             const videoWidth = video.videoWidth || 1280;
             const videoHeight = video.videoHeight || 720;
-            
+
             let targetWidth = videoWidth;
             let targetHeight = Math.round(videoWidth * (9 / 16));
             let offsetY = Math.round((videoHeight - targetHeight) / 2);
@@ -344,35 +1013,111 @@
                 targetWidth = Math.round(videoHeight * (16 / 9));
                 offsetY = 0;
             }
-            let offsetX = Math.round((videoWidth - targetWidth) / 2);
+            const offsetX = Math.round((videoWidth - targetWidth) / 2);
 
             canvas.width = 1280;
             canvas.height = 720;
             const context = canvas.getContext('2d');
-            
+
+            context.save();
+            if (isMirrored) {
+                context.translate(canvas.width, 0);
+                context.scale(-1, 1);
+            }
             context.drawImage(
-                video, 
-                offsetX, offsetY, targetWidth, targetHeight, 
+                video,
+                offsetX, offsetY, targetWidth, targetHeight,
                 0, 0, canvas.width, canvas.height
             );
+            context.restore();
 
+            triggerShutterFlash();
+
+            // Single PNG encode feeds both the blob download and FileReader drag image.
             canvas.toBlob((blob) => {
                 if (!blob) return;
 
-                const fileName = `spercam-snapshot-${Date.now()}.png`;
+                const now = new Date();
+                const fileName = `spercam-snapshot-${now.getTime()}.png`;
+                const timeLabel = now.toLocaleTimeString([], {
+                    hour12: false,
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+                const sizeKb = Math.max(1, Math.round(blob.size / 1024));
 
                 if (currentBlobUrl) {
                     URL.revokeObjectURL(currentBlobUrl);
                 }
                 currentBlobUrl = URL.createObjectURL(blob);
 
-                // Data URL keeps dragging the image out working in every browser
-                snapshotImg.src = canvas.toDataURL('image/png');
-                snapshotImg.hidden = false;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    snapshotImg.src = reader.result;
+                    snapshotImg.alt = `Captured snapshot from ${timeLabel}`;
+                    snapshotImg.hidden = false;
+                };
+                reader.readAsDataURL(blob);
+
                 snapshotLink.href = currentBlobUrl;
                 snapshotLink.download = fileName;
+                snapshotMeta.textContent = `${timeLabel} \u00b7 ${sizeKb} KB`;
+                saveBtn.disabled = false;
+                clearBtn.disabled = false;
                 previewArea.classList.add('has-snapshot');
             }, 'image/png');
+        }
+
+        video.addEventListener('loadedmetadata', () => {
+            if (stream && video.videoWidth && video.videoHeight) {
+                setStatus('live', `Live \u00b7 ${video.videoWidth}\u00d7${video.videoHeight}`);
+            }
+        });
+
+        startBtn.addEventListener('click', () => startCamera(selectedDeviceId));
+        retryBtn.addEventListener('click', () => startCamera(selectedDeviceId));
+        snapBtn.addEventListener('click', captureSnapshot);
+
+        saveBtn.addEventListener('click', () => {
+            if (snapshotLink.hasAttribute('href')) {
+                snapshotLink.click();
+            }
+        });
+
+        clearBtn.addEventListener('click', clearSnapshot);
+
+        mirrorBtn.addEventListener('click', () => {
+            isMirrored = !isMirrored;
+            video.classList.toggle('is-mirrored', isMirrored);
+            mirrorBtn.setAttribute('aria-pressed', String(isMirrored));
+            mirrorBtn.textContent = isMirrored ? 'Mirror: On' : 'Mirror: Off';
+        });
+
+        cameraToggleBtn.addEventListener('click', () => {
+            if (stream) {
+                stopCamera('offline');
+            } else {
+                startCamera(selectedDeviceId);
+            }
+        });
+
+        cameraSelect.addEventListener('change', () => {
+            selectedDeviceId = cameraSelect.value;
+            if (stream) {
+                startCamera(selectedDeviceId);
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+            if (!stream || snapBtn.disabled) return;
+
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (['BUTTON', 'A', 'SELECT', 'INPUT', 'TEXTAREA'].includes(activeTag)) return;
+
+            e.preventDefault();
+            captureSnapshot();
         });
 
         // Chrome and Edge name the dragged file through DownloadURL;
@@ -383,13 +1128,20 @@
                 e.dataTransfer.setData('DownloadURL', `image/png:${snapshotLink.download}:${currentBlobUrl}`);
                 e.dataTransfer.effectAllowed = 'copy';
             } catch (err) {
-                // Non-Chromium browsers ignore DownloadURL and keep the image payload
+                // Non-Chromium browsers ignore DownloadURL and keep the image payload.
             }
         });
 
-        // Auto-request camera on load
+        window.addEventListener('pagehide', () => {
+            stopCamera('offline');
+            if (currentBlobUrl) {
+                URL.revokeObjectURL(currentBlobUrl);
+                currentBlobUrl = null;
+            }
+        });
+
         window.addEventListener('DOMContentLoaded', () => {
-            startCamera();
+            startCamera('');
         });
     </script>
 </body>

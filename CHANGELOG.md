@@ -3,6 +3,17 @@
 All notable changes to Aricha V01 are recorded here, newest first.
 Each entry matches a commit in this repository.
 
+## 2026-12-05
+
+### Optical Instrument UI refresh, DESIGN.md, and README.md
+
+- Redesigned `index.html` using an Optical Instrument darkroom direction (`#0b1120` canvas, `#111a2e` shell, `#38bdf8` cyan accent, subtle 14px viewport corner brackets, and 160ms shutter flash with `prefers-reduced-motion` support) while keeping the desktop left snapshot dock and mobile stacked layout.
+- Added `DESIGN.md` defining color contrast tokens, typography rules, responsive breakpoints, ENERGY 2 / RHYTHM 2 / MOTION 1 dials, and a one-line decision log.
+- Added functional controls: live header status readout (`Live · WxH`), camera device selector via `enumerateDevices()`, `Mirror: Off/On` toggle applied to both live video and exported PNG, `Turn Off/On` camera power toggle, `Space` capture shortcut, and `Save PNG` / `Clear` dock actions with capture timestamp and file size metadata.
+- Added explicit Connecting, Offline, and Error viewport overlays with specific error guidance for denied permissions, missing cameras, in-use devices, disconnected tracks, and non-HTTPS origins.
+- Replaced duplicate PNG encoding (`toBlob` + `toDataURL`) with a single `canvas.toBlob('image/png')` pass backed by `URL.createObjectURL` and `FileReader`.
+- Added `README.md` with a Mermaid capture workflow diagram, technical specifications table, UI state matrix, browser drag-export comparison, and project structure reference.
+
 ## 2026-12-04
 
 ### Snapshot preview moved to the left of the live view
