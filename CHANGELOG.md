@@ -5,6 +5,11 @@ Each entry matches a commit in this repository.
 
 ## 2026-12-05
 
+### Simplify capture stamp to plain white Arial with soft shadow
+
+- Updated `drawCaptureStamp` in `index.html` to render the bottom-left timestamp (`HH:MM:SS | DD-MM-YYYY`) and PIC name in plain white Arial (`26px Arial, sans-serif`, `#ffffff`) with no bordered box.
+- Replaced the dark card backing with a soft elliptical radial shadow scrim behind the label plus a soft drop shadow (`rgba(0, 0, 0, 0.85)`, `8px` blur) for legibility over bright or dark areas.
+
 ### Bottom-left capture timestamp and PIC selector
 
 - Added a `PIC` dropdown next to `Capture Photo` with options `ADYA`, `NAB`, `HIL`, `FAD`, `NAM`, and `SATPAM`, populated from an editable `PIC_OPTIONS` array at the top of `<script>` in `index.html` with inline instructions for adding, editing, or removing entries.

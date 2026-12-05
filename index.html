@@ -1092,50 +1092,51 @@
         }
 
         function drawCaptureStamp(context, canvasWidth, canvasHeight, line1, line2) {
-            const stampFontStack = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-            const line1Font = `600 24px ${stampFontStack}`;
-            const line2Font = `700 26px ${stampFontStack}`;
-            const padX = 16;
-            const padY = 12;
-            const lineGap = 6;
-            const line1Height = 24;
-            const line2Height = 26;
+            const fontSize = 26;
+            const lineGap = 8;
             const margin = 28;
+            const stampFont = `${fontSize}px Arial, sans-serif`;
 
             context.save();
+            context.font = stampFont;
             context.textAlign = 'left';
             context.textBaseline = 'top';
 
-            context.font = line1Font;
             const line1Width = context.measureText(line1).width;
-            context.font = line2Font;
             const line2Width = line2 ? context.measureText(line2).width : 0;
+            const textWidth = Math.max(line1Width, line2Width);
+            const textHeight = fontSize + (line2 ? lineGap + fontSize : 0);
+            const textX = margin;
+            const textY = canvasHeight - margin - textHeight;
 
-            const boxWidth = Math.ceil(Math.max(line1Width, line2Width) + padX * 2);
-            const boxHeight = padY * 2 + line1Height + (line2 ? lineGap + line2Height : 0);
-            const boxX = margin;
-            const boxY = canvasHeight - margin - boxHeight;
+            // Soft elliptical radial scrim keeps white Arial readable without a visible box.
+            const centerX = textX + textWidth / 2;
+            const centerY = textY + textHeight / 2;
+            const radiusX = textWidth / 2 + 56;
+            const radiusY = textHeight / 2 + 34;
 
-            context.fillStyle = 'rgba(8, 18, 33, 0.78)';
-            context.strokeStyle = 'rgba(241, 245, 249, 0.22)';
-            context.lineWidth = 1.5;
+            context.save();
+            context.translate(centerX, centerY);
+            context.scale(radiusX, radiusY);
+            const scrim = context.createRadialGradient(0, 0, 0, 0, 0, 1);
+            scrim.addColorStop(0, 'rgba(0, 0, 0, 0.52)');
+            scrim.addColorStop(0.55, 'rgba(0, 0, 0, 0.28)');
+            scrim.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            context.fillStyle = scrim;
             context.beginPath();
-            if (typeof context.roundRect === 'function') {
-                context.roundRect(boxX, boxY, boxWidth, boxHeight, 8);
-            } else {
-                context.rect(boxX, boxY, boxWidth, boxHeight);
-            }
+            context.arc(0, 0, 1, 0, Math.PI * 2);
             context.fill();
-            context.stroke();
+            context.restore();
 
-            context.font = line1Font;
-            context.fillStyle = '#f1f5f9';
-            context.fillText(line1, boxX + padX, boxY + padY);
+            context.shadowColor = 'rgba(0, 0, 0, 0.85)';
+            context.shadowBlur = 8;
+            context.shadowOffsetX = 0;
+            context.shadowOffsetY = 2;
+            context.fillStyle = '#ffffff';
+            context.fillText(line1, textX, textY);
 
             if (line2) {
-                context.font = line2Font;
-                context.fillStyle = '#38bdf8';
-                context.fillText(line2, boxX + padX, boxY + padY + line1Height + lineGap);
+                context.fillText(line2, textX, textY + fontSize + lineGap);
             }
             context.restore();
         }
