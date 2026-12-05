@@ -5,6 +5,11 @@ Each entry matches a commit in this repository.
 
 ## 2026-12-05
 
+### Export filename format HHMMSS_DDMMYYYY_PIC.png
+
+- Updated captured and dragged PNG filenames in `index.html` from `spercam-snapshot-<timestamp>.png` to `<HHMMSS>_<DDMMYYYY>_<PIC>.png` (for example `091030_10122026_ADYA.png`), sanitizing any path-unsafe characters in custom PIC names so Chromium `DownloadURL` drag and direct saves work cleanly.
+- Updated `README.md` file naming specifications and browser export behavior table to match.
+
 ### Simplify capture stamp to plain white Arial with soft shadow
 
 - Updated `drawCaptureStamp` in `index.html` to render the bottom-left timestamp (`HH:MM:SS | DD-MM-YYYY`) and PIC name in plain white Arial (`26px Arial, sans-serif`, `#ffffff`) with no bordered box.

@@ -30,7 +30,7 @@ flowchart LR
 | Output resolution | `1280 x 720` px | Fixed canvas export dimensions |
 | Aspect ratio | `16:9` | Viewport, preview slot, and center-crop math |
 | Output format | `image/png` | Single `canvas.toBlob` call per capture |
-| File naming pattern | `spercam-snapshot-<unix_ms>.png` | Assigned to `<a download>` and `DownloadURL` |
+| File naming pattern | `<HHMMSS>_<DDMMYYYY>_<PIC>.png` (example: `091030_10122026_ADYA.png`) | Assigned to `<a download>` and `DownloadURL` |
 | Audio capture | Disabled (`audio: false`) | Video-only `getUserMedia` constraint |
 | Mirror behavior | Preview and exported PNG match | Applies `scaleX(-1)` on `<video>` and canvas draw; stamp stays upright |
 | Capture stamp | Bottom-left overlay (`HH:MM:SS \| DD-MM-YYYY` + `PIC`) | Rendered onto `<canvas>` after `context.restore()` |
@@ -56,9 +56,9 @@ flowchart LR
 
 | Browser / Method | Transfer Mechanism | Filename Behavior |
 |---|---|---|
-| Chromium / Edge (drag out) | `dragstart` sets `DownloadURL` (`image/png:<filename>:<blobUrl>`) | Preserves `spercam-snapshot-<timestamp>.png` on drop |
+| Chromium / Edge (drag out) | `dragstart` sets `DownloadURL` (`image/png:<filename>:<blobUrl>`) | Preserves `<HHMMSS>_<DDMMYYYY>_<PIC>.png` on drop |
 | Firefox / Safari (drag out) | Native `<img>` drag backed by `FileReader` data URL | Browser assigns default image filename on drop |
-| All browsers (click / `Save PNG`) | `<a href="<blobUrl>" download="<filename>">` | Saves `spercam-snapshot-<timestamp>.png` directly |
+| All browsers (click / `Save PNG`) | `<a href="<blobUrl>" download="<filename>">` | Saves `<HHMMSS>_<DDMMYYYY>_<PIC>.png` directly |
 
 ## Project Structure
 

@@ -1189,7 +1189,10 @@
             canvas.toBlob((blob) => {
                 if (!blob) return;
 
-                const fileName = `spercam-snapshot-${now.getTime()}.png`;
+                const timeCompact = `${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}`;
+                const dateCompact = `${pad2(now.getDate())}${pad2(now.getMonth() + 1)}${now.getFullYear()}`;
+                const safePic = (picName || 'PIC').trim().replace(/[\\/:*?"<>|\s]+/g, '_') || 'PIC';
+                const fileName = `${timeCompact}_${dateCompact}_${safePic}.png`;
                 const sizeKb = Math.max(1, Math.round(blob.size / 1024));
 
                 if (currentBlobUrl) {
