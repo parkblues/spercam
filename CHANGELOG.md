@@ -3,7 +3,7 @@
 All notable changes to SPERCAM are listed here, newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased] Apple-style redesign
+## [06-12-2026] Apple-style redesign
 
 Visual redesign in the style of iOS and macOS before Liquid Glass. Capture behavior, file naming, and the PNG stamp are unchanged.
 
