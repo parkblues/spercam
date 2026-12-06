@@ -3,727 +3,328 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
     <title>SPERCAM V.01</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <style>
+        /* Direction: pre-Liquid-Glass iOS/macOS. Flat system surfaces, inset grouped lists, system blue,
+           follows the OS appearance like a native app. No blur, no glow, one shadow (switch knob). */
         :root {
-            --bg-canvas: #0b1120;
-            --bg-shell: #111a2e;
-            --bg-well: #162138;
-            --bg-well-hover: #1d2b48;
-            --border-subtle: rgba(148, 163, 184, 0.22);
-            --border-strong: rgba(148, 163, 184, 0.38);
-            --text-primary: #f1f5f9;
-            --text-secondary: #9fb0c7;
-            --accent: #38bdf8;
-            --accent-hover: #5ccbfa;
-            --accent-active: #0ea5e9;
-            --accent-ink: #081221;
-            --state-live-dot: #34d399;
-            --state-live-text: #6ee7b7;
-            --state-loading: #fbbf24;
-            --state-error-text: #fca5a5;
-            --state-error-bg: rgba(239, 68, 68, 0.12);
-            --state-error-border: rgba(248, 113, 113, 0.35);
-            --radius-shell: 16px;
-            --radius-viewport: 10px;
-            --radius-control: 8px;
-            --radius-kbd: 4px;
-            --tap-min: 44px;
+            color-scheme: light dark;
+            --bg: #f2f2f7;
+            --card: #ffffff;
+            --label: #1c1c1e;
+            --label-2: #636366;
+            --label-3: #8e8e93;
+            --fill: rgba(120, 120, 128, 0.12);
+            --fill-strong: rgba(120, 120, 128, 0.2);
+            --sep: rgba(60, 60, 67, 0.18);
+            --accent-fill: #0071e3;
+            --accent-fill-active: #0062c4;
+            --accent-text: #0066cc;
+            --accent-tint: rgba(0, 113, 227, 0.12);
+            --red-text: #d70015;
+            --menu-bg: #ffffff;
+            --menu-shadow: 0 10px 36px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(0, 0, 0, 0.06);
+            --dot-live: #34c759;
+            --dot-loading: #ff9f0a;
+            --dot-error: #ff3b30;
+            --r-camera: 14px;
+            --r-card: 10px;
+            --r-control: 10px;
+            --tap: 44px;
+            --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
         }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #000000;
+                --card: #1c1c1e;
+                --label: #ffffff;
+                --label-2: #9d9da3;
+                --label-3: rgba(235, 235, 245, 0.3);
+                --fill: rgba(120, 120, 128, 0.24);
+                --fill-strong: rgba(120, 120, 128, 0.36);
+                --sep: rgba(84, 84, 88, 0.65);
+                --accent-text: #4aa3ff;
+                --accent-tint: rgba(10, 132, 255, 0.2);
+                --red-text: #ff6961;
+                --menu-bg: #2c2c2e;
+                --menu-shadow: 0 10px 36px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
+            }
         }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: var(--bg-canvas);
-            color: var(--text-primary);
+            font-family: var(--font);
+            font-size: 1.0625rem;
+            line-height: 1.4;
+            letter-spacing: -0.022em;
+            -webkit-font-smoothing: antialiased;
+            background-color: var(--bg);
+            color: var(--label);
             min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            line-height: 1.45;
+            padding: 24px 20px;
         }
 
         .sr-only {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            padding: 0;
-            margin: -1px;
-            overflow: hidden;
-            clip: rect(0, 0, 0, 0);
-            white-space: nowrap;
-            border: 0;
+            position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+            overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
         }
 
-        a[href],
-        button:not(:disabled),
-        select:not(:disabled) {
-            cursor: pointer;
-        }
+        [hidden] { display: none !important; }
 
-        button:disabled,
-        select:disabled {
-            cursor: not-allowed;
-        }
+        a[href], button:not(:disabled), select:not(:disabled) { cursor: pointer; }
+        button:disabled, select:disabled { cursor: not-allowed; }
+        :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
-        :focus-visible {
-            outline: 2px solid var(--accent);
-            outline-offset: 2px;
-        }
+        button { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; }
 
-        .container {
-            width: 100%;
-            max-width: 960px;
-            background-color: var(--bg-shell);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-shell);
-            box-shadow: 0 18px 40px -12px rgba(2, 6, 23, 0.65);
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-        }
+        .app { width: 100%; max-width: 1040px; margin: 0 auto; }
 
+        /* Header: iOS large title left, state readout right */
         .app-header {
-            padding: 16px 20px;
-            border-bottom: 1px solid var(--border-subtle);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 12px; flex-wrap: wrap; padding: 0 4px 20px;
         }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .brand-icon {
-            width: 30px;
-            height: 30px;
-            flex-shrink: 0;
-            display: block;
-        }
-
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand-icon { width: 32px; height: 32px; flex-shrink: 0; display: block; border-radius: 8px; }
         h1 {
-            font-size: 1.25rem;
-            font-weight: 650;
-            letter-spacing: -0.015em;
-            display: flex;
-            align-items: baseline;
-            gap: 8px;
+            font-size: clamp(1.75rem, 4.5vw, 2.125rem); font-weight: 700;
+            letter-spacing: -0.03em; line-height: 1.1;
+            display: flex; align-items: baseline; gap: 8px;
         }
-
-        .version {
-            font-size: 0.78rem;
-            font-weight: 600;
-            color: var(--accent);
-            font-variant-numeric: tabular-nums;
-        }
+        .version { font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.022em; color: var(--label-2); font-variant-numeric: tabular-nums; }
 
         .status-readout {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 6px 12px;
-            border-radius: var(--radius-control);
-            background-color: var(--bg-well);
-            border: 1px solid var(--border-subtle);
-            font-size: 0.82rem;
-            font-weight: 500;
-            color: var(--text-secondary);
+            display: inline-flex; align-items: center; gap: 8px;
+            min-height: 32px; padding: 0 14px; border-radius: 16px;
+            background-color: var(--fill); color: var(--label-2);
+            font-size: 0.8125rem; font-weight: 500; letter-spacing: -0.01em;
             font-variant-numeric: tabular-nums;
         }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background-color: var(--label-3); flex-shrink: 0; }
+        .status-readout[data-state="live"] { color: var(--label); }
+        .status-readout[data-state="live"] .status-dot { background-color: var(--dot-live); }
+        .status-readout[data-state="loading"] { color: var(--label); }
+        .status-readout[data-state="loading"] .status-dot { background-color: var(--dot-loading); }
+        .status-readout[data-state="error"] { color: var(--red-text); }
+        .status-readout[data-state="error"] .status-dot { background-color: var(--dot-error); }
 
-        .status-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background-color: var(--text-secondary);
-            flex-shrink: 0;
-        }
-
-        .status-readout[data-state="live"] {
-            color: var(--state-live-text);
-            border-color: rgba(52, 211, 153, 0.32);
-        }
-
-        .status-readout[data-state="live"] .status-dot {
-            background-color: var(--state-live-dot);
-        }
-
-        .status-readout[data-state="loading"] {
-            color: var(--state-loading);
-            border-color: rgba(251, 191, 36, 0.32);
-        }
-
-        .status-readout[data-state="loading"] .status-dot {
-            background-color: var(--state-loading);
-        }
-
-        .status-readout[data-state="error"] {
-            color: var(--state-error-text);
-            background-color: var(--state-error-bg);
-            border-color: var(--state-error-border);
-        }
-
-        .status-readout[data-state="error"] .status-dot {
-            background-color: var(--state-error-text);
-        }
-
+        /* Body grid: stage on the left, dock and settings stacked on the right */
         .app-body {
             display: grid;
-            grid-template-columns: 256px minmax(0, 1fr);
-            align-items: start;
+            grid-template-columns: minmax(0, 1fr) 300px;
+            grid-template-areas: "stage dock" "stage settings";
+            grid-template-rows: auto 1fr;
             gap: 20px;
-            padding: 20px;
+            align-items: start;
         }
+        .stage { grid-area: stage; min-width: 0; }
+        .snapshot-dock { grid-area: dock; }
+        .settings { grid-area: settings; min-width: 0; }
 
-        .snapshot-dock {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            background-color: var(--bg-well);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-viewport);
-            padding: 14px;
-            min-width: 0;
-        }
-
-        .dock-header {
-            display: flex;
-            align-items: baseline;
-            justify-content: space-between;
-            gap: 8px;
-        }
-
-        .dock-header h2 {
-            font-size: 0.92rem;
-            font-weight: 600;
-            color: var(--text-primary);
-        }
-
-        .meta-readout {
-            font-size: 0.76rem;
-            color: var(--text-secondary);
-            font-variant-numeric: tabular-nums;
-            text-align: right;
-        }
-
-        .draggable-preview {
-            position: relative;
-            width: 100%;
-            aspect-ratio: 16 / 9;
-            border-radius: var(--radius-control);
-            border: 1px dashed var(--border-strong);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            background-color: #070c17;
-            color: var(--text-secondary);
-            text-decoration: none;
-            transition: border-color 0.16s ease, transform 0.12s ease;
-        }
-
-        .draggable-preview[href] {
-            border-style: solid;
-            border-color: var(--border-strong);
-            cursor: grab;
-        }
-
-        .draggable-preview[href]:hover {
-            border-color: var(--accent);
-        }
-
-        .draggable-preview[href]:active {
-            cursor: grabbing;
-            transform: scale(0.99);
-        }
-
-        .draggable-preview img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-            cursor: grab;
-            -webkit-user-drag: element;
-        }
-
-        .draggable-preview img[hidden] {
-            display: none;
-        }
-
-        .draggable-preview img:active {
-            cursor: grabbing;
-        }
-
-        .preview-empty {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 4px;
-            padding: 10px;
-            text-align: center;
-        }
-
-        .preview-empty-title {
-            font-size: 0.8rem;
-            font-weight: 600;
-            color: var(--text-primary);
-        }
-
-        .preview-empty-sub {
-            font-size: 0.72rem;
-            color: var(--text-secondary);
-        }
-
-        .snapshot-dock.has-snapshot .preview-empty,
-        .snapshot-dock.has-snapshot .preview-reticle {
-            display: none;
-        }
-
-        .dock-actions {
-            display: grid;
-            grid-template-columns: 1fr auto;
-            gap: 8px;
-        }
-
-        .hint {
-            font-size: 0.76rem;
-            color: var(--text-secondary);
-            min-height: 1.4em;
-        }
-
-        .snapshot-dock:not(.has-snapshot) .hint {
-            visibility: hidden;
-        }
-
-        .stage {
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-            min-width: 0;
-        }
-
+        /* Camera unit: viewfinder over a black control strip, like the iOS Camera app */
+        .camera-unit { background-color: #000; border-radius: var(--r-camera); overflow: hidden; }
         .viewport {
-            position: relative;
-            width: 100%;
-            aspect-ratio: 16 / 9;
-            background-color: #050912;
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-viewport);
-            overflow: hidden;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            position: relative; width: 100%; aspect-ratio: 16 / 9; background-color: #000;
+            display: flex; align-items: center; justify-content: center; overflow: hidden;
         }
+        video, canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+        video.is-mirrored { transform: scaleX(-1); }
+        canvas { display: none; }
 
-        video,
-        canvas {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-        }
-
-        video.is-mirrored {
-            transform: scaleX(-1);
-        }
-
-        canvas {
-            display: none;
-        }
-
-        .reticle {
-            position: absolute;
-            width: 14px;
-            height: 14px;
-            border-color: rgba(241, 245, 249, 0.35);
-            border-style: solid;
-            border-width: 0;
-            pointer-events: none;
-            z-index: 2;
-        }
-
-        .reticle-tl {
-            top: 10px;
-            left: 10px;
-            border-top-width: 2px;
-            border-left-width: 2px;
-        }
-
-        .reticle-tr {
-            top: 10px;
-            right: 10px;
-            border-top-width: 2px;
-            border-right-width: 2px;
-        }
-
-        .reticle-bl {
-            bottom: 10px;
-            left: 10px;
-            border-bottom-width: 2px;
-            border-left-width: 2px;
-        }
-
-        .reticle-br {
-            bottom: 10px;
-            right: 10px;
-            border-bottom-width: 2px;
-            border-right-width: 2px;
-        }
-
-        .preview-reticle {
-            width: 10px;
-            height: 10px;
-            border-color: rgba(159, 176, 199, 0.38);
-        }
-
-        .preview-reticle.reticle-tl { top: 7px; left: 7px; }
-        .preview-reticle.reticle-tr { top: 7px; right: 7px; }
-        .preview-reticle.reticle-bl { bottom: 7px; left: 7px; }
-        .preview-reticle.reticle-br { bottom: 7px; right: 7px; }
-
-        .shutter-flash {
-            position: absolute;
-            inset: 0;
-            background-color: #ffffff;
-            opacity: 0;
-            pointer-events: none;
-            z-index: 3;
-        }
-
-        .shutter-flash.is-flashing {
-            animation: shutter-pulse 160ms ease-out;
-        }
-
-        @keyframes shutter-pulse {
-            0% { opacity: 0.55; }
-            100% { opacity: 0; }
-        }
+        .shutter-flash { position: absolute; inset: 0; background-color: #fff; opacity: 0; pointer-events: none; z-index: 3; }
+        .shutter-flash.is-flashing { animation: shutter-pulse 160ms ease-out; }
+        @keyframes shutter-pulse { 0% { opacity: 0.55; } 100% { opacity: 0; } }
 
         .viewport-overlay {
-            position: absolute;
-            inset: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 12px;
-            padding: 20px;
-            text-align: center;
-            background-color: rgba(11, 17, 32, 0.9);
-            z-index: 4;
+            position: absolute; inset: 0; z-index: 4;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 10px; padding: 20px; text-align: center; background-color: rgba(0, 0, 0, 0.88);
+            color: #fff;
         }
-
-        .viewport-overlay[hidden] {
-            display: none;
-        }
-
-        .overlay-title {
-            font-size: 0.98rem;
-            font-weight: 600;
-            color: var(--text-primary);
-        }
-
-        .overlay-detail {
-            font-size: 0.86rem;
-            color: var(--text-secondary);
-            max-width: 38ch;
-        }
-
+        .overlay-title { font-size: 1.0625rem; font-weight: 600; }
+        .overlay-detail { font-size: 0.9375rem; color: #a1a1a6; max-width: 38ch; }
         .error-detail {
-            color: var(--state-error-text);
-            background-color: var(--state-error-bg);
-            border: 1px solid var(--state-error-border);
-            border-radius: var(--radius-control);
-            padding: 10px 14px;
-            font-size: 0.85rem;
-            max-width: 42ch;
+            font-size: 0.9375rem; color: #ff8a84; max-width: 42ch;
+            background-color: rgba(255, 69, 58, 0.16); border-radius: 8px; padding: 10px 14px;
         }
-
         .spinner {
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            border: 2.5px solid var(--border-strong);
-            border-top-color: var(--accent);
+            width: 28px; height: 28px; border-radius: 50%;
+            border: 3px solid rgba(255, 255, 255, 0.25); border-top-color: #fff;
             animation: spin 0.8s linear infinite;
         }
+        @keyframes spin { to { transform: rotate(360deg); } }
 
-        @keyframes spin {
-            to { transform: rotate(360deg); }
+        .shutter-strip {
+            display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+            gap: 12px; padding: 14px 16px;
         }
-
-        .controls {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .primary-controls {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .pic-field {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .pic-field label {
-            font-size: 0.84rem;
-            font-weight: 600;
-            color: var(--text-secondary);
-        }
-
-        .secondary-controls {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        button,
-        .device-select,
-        .pic-select {
-            min-height: var(--tap-min);
-            font-family: inherit;
-            font-size: 0.88rem;
-            font-weight: 600;
-            border-radius: var(--radius-control);
-            transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
-        }
-
-        button:active:not(:disabled) {
-            transform: scale(0.98);
-        }
-
-        button:disabled,
-        .device-select:disabled,
-        .pic-select:disabled {
-            background-color: #182236;
-            border-color: rgba(148, 163, 184, 0.14);
-            color: #7b8da6;
-            transform: none;
-        }
-
-        .btn-primary {
-            background-color: var(--accent);
-            color: var(--accent-ink);
-            border: 1px solid var(--accent);
-            padding: 10px 18px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-        }
-
-        .btn-primary:hover:not(:disabled) {
-            background-color: var(--accent-hover);
-            border-color: var(--accent-hover);
-        }
-
-        .btn-primary:active:not(:disabled) {
-            background-color: var(--accent-active);
-            border-color: var(--accent-active);
-        }
-
-        .btn-secondary {
-            background-color: var(--bg-well);
-            color: var(--text-primary);
-            border: 1px solid var(--border-strong);
-            padding: 10px 14px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-        }
-
-        .btn-secondary:hover:not(:disabled) {
-            background-color: var(--bg-well-hover);
-            border-color: var(--accent);
-        }
-
-        .btn-secondary[aria-pressed="true"] {
-            border-color: var(--accent);
-            background-color: rgba(56, 189, 248, 0.14);
-            color: var(--accent);
-        }
-
-        .btn-ghost {
-            background-color: transparent;
-            color: var(--text-secondary);
-            border: 1px solid var(--border-subtle);
-            padding: 10px 14px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .btn-ghost:hover:not(:disabled) {
-            background-color: var(--bg-well);
-            color: var(--text-primary);
-            border-color: var(--border-strong);
-        }
-
-        .device-select,
-        .pic-select {
-            height: var(--tap-min);
-            background-color: var(--bg-well);
-            color: var(--text-primary);
-            border: 1px solid var(--border-strong);
-            padding: 0 12px;
-        }
-
-        .device-select {
-            max-width: 210px;
-            text-overflow: ellipsis;
-        }
-
-        .pic-select {
-            min-width: 124px;
-        }
-
-        .device-select:hover:not(:disabled),
-        .pic-select:hover:not(:disabled) {
-            background-color: var(--bg-well-hover);
-            border-color: var(--accent);
-        }
-
-        .device-select[hidden] {
-            display: none;
-        }
-
+        .strip-hint { font-size: 0.8125rem; color: #a1a1a6; }
+        .strip-end { display: flex; justify-content: flex-end; }
         kbd {
-            font-family: inherit;
-            font-size: 0.72rem;
-            font-weight: 700;
-            padding: 2px 6px;
-            border-radius: var(--radius-kbd);
-            background-color: rgba(8, 18, 33, 0.18);
-            border: 1px solid rgba(8, 18, 33, 0.28);
-            color: inherit;
+            font-family: inherit; font-size: 0.75rem; font-weight: 500;
+            padding: 2px 7px; border-radius: 5px; color: #e5e5ea;
+            background-color: rgba(255, 255, 255, 0.14);
         }
 
-        .btn-primary:disabled kbd {
-            background-color: rgba(148, 163, 184, 0.12);
-            border-color: rgba(148, 163, 184, 0.22);
+        .shutter {
+            width: 72px; height: 72px; border-radius: 50%;
+            border: 4px solid #fff; display: grid; place-items: center;
         }
+        .shutter-core { width: 54px; height: 54px; border-radius: 50%; background-color: #fff; transition: transform 0.1s ease, background-color 0.15s ease; }
+        .shutter:hover:not(:disabled) .shutter-core { background-color: #e5e5ea; }
+        .shutter:active:not(:disabled) .shutter-core { transform: scale(0.88); }
+        .shutter:disabled { border-color: rgba(255, 255, 255, 0.3); }
+        .shutter:disabled .shutter-core { background-color: rgba(255, 255, 255, 0.3); }
+        .shutter:focus-visible, .strip-btn:focus-visible { outline-color: #4aa3ff; outline-offset: 4px; }
+
+        .strip-btn {
+            min-height: var(--tap); padding: 0 8px; border-radius: 8px;
+            font-size: 1.0625rem; font-weight: 400; color: #4aa3ff;
+            transition: opacity 0.15s ease;
+        }
+        .strip-btn:hover:not(:disabled) { opacity: 0.75; }
+        .strip-btn:active:not(:disabled) { opacity: 0.5; }
+        .strip-btn:disabled { color: rgba(255, 255, 255, 0.3); }
+
+        /* Prominent button (overlay actions) */
+        .btn-prominent {
+            min-height: var(--tap); padding: 0 22px; border-radius: var(--r-control);
+            background-color: var(--accent-fill); color: #fff; font-weight: 600;
+            transition: background-color 0.15s ease, transform 0.1s ease;
+        }
+        .btn-prominent:hover:not(:disabled) { background-color: #1a82ee; }
+        .btn-prominent:active:not(:disabled) { background-color: var(--accent-fill-active); transform: scale(0.98); }
+
+        /* Cards and inset grouped lists */
+        .snapshot-dock, .group { background-color: var(--card); border-radius: var(--r-card); }
+        .snapshot-dock { display: flex; flex-direction: column; gap: 12px; padding: 16px; min-width: 0; }
+        .dock-header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+        .dock-header h2 { font-size: 1.0625rem; font-weight: 600; }
+        .meta-readout { font-size: 0.8125rem; color: var(--label-2); font-variant-numeric: tabular-nums; text-align: right; }
+
+        .draggable-preview {
+            position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px;
+            background-color: var(--fill); overflow: hidden; text-decoration: none; color: var(--label-2);
+            display: flex; align-items: center; justify-content: center;
+            transition: filter 0.15s ease, transform 0.1s ease;
+        }
+        .draggable-preview[href] { cursor: grab; }
+        .draggable-preview[href]:hover { filter: brightness(0.94); }
+        .draggable-preview[href]:active { cursor: grabbing; transform: scale(0.99); }
+        .draggable-preview img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: grab; -webkit-user-drag: element; }
+        .draggable-preview img:active { cursor: grabbing; }
+        .preview-empty { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px; text-align: center; }
+        .preview-empty-title { font-size: 0.9375rem; font-weight: 600; color: var(--label); }
+        .preview-empty-sub { font-size: 0.8125rem; color: var(--label-2); }
+        .snapshot-dock.has-snapshot .preview-empty { display: none; }
+
+        .dock-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+        .btn-tinted, .btn-plain {
+            min-height: var(--tap); padding: 0 16px; border-radius: var(--r-control);
+            font-weight: 600; transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+        }
+        .btn-tinted { background-color: var(--accent-tint); color: var(--accent-text); }
+        .btn-tinted:hover:not(:disabled) { background-color: var(--accent-fill); color: #fff; }
+        .btn-tinted:active:not(:disabled) { background-color: var(--accent-fill-active); color: #fff; transform: scale(0.98); }
+        .btn-plain { color: var(--red-text); font-weight: 400; }
+        .btn-plain:hover:not(:disabled) { background-color: var(--fill); }
+        .btn-plain:active:not(:disabled) { background-color: var(--fill-strong); }
+        .btn-tinted:disabled, .btn-plain:disabled { background-color: var(--fill); color: var(--label-3); }
+        .btn-plain:disabled { background-color: transparent; }
+
+        .hint { font-size: 0.8125rem; color: var(--label-2); min-height: 1.4em; }
+        .snapshot-dock:not(.has-snapshot) .hint { visibility: hidden; }
+
+        .group-title { font-size: 0.8125rem; font-weight: 400; color: var(--label-2); padding: 0 16px 6px; }
+        .group-note { font-size: 0.8125rem; color: var(--label-2); padding: 6px 16px 0; }
+        .menu-anchor { position: relative; min-width: 0; max-width: 62%; }
+        .menu-anchor .row-select { max-width: 100%; }
+
+        /* iOS pull-down menu: one floating layer, so it carries the only elevation shadow besides the switch knob */
+        .menu {
+            position: absolute; right: 0; top: calc(100% + 4px); z-index: 20;
+            min-width: 200px; max-width: min(360px, calc(100vw - 32px));
+            list-style: none; overflow: hidden; outline: none;
+            background-color: var(--menu-bg); border-radius: 14px;
+            box-shadow: var(--menu-shadow);
+            transform-origin: top right; animation: menu-in 0.14s ease-out;
+        }
+        .menu.opens-up { top: auto; bottom: calc(100% + 4px); transform-origin: bottom right; }
+        @keyframes menu-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+        .menu li {
+            position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+            min-height: var(--tap); padding: 0 16px; cursor: pointer;
+            font-size: 1.0625rem; color: var(--label); user-select: none;
+        }
+        .menu li + li { border-top: 1px solid var(--sep); }
+        .menu li.is-active { background-color: var(--fill); }
+        .menu li:active { background-color: var(--fill-strong); }
+        .menu li[aria-selected="true"]::after {
+            content: ""; width: 18px; height: 18px; flex-shrink: 0; background-color: var(--accent-text);
+            -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M3 9.5l4 4 8-9' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M3 9.5l4 4 8-9' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+        }
+        .row {
+            position: relative; display: flex; align-items: center; justify-content: space-between;
+            gap: 12px; min-height: 48px; padding: 0 16px;
+        }
+        .row + .row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background-color: var(--sep); }
+        .row label, .row > span { flex-shrink: 0; }
+
+        .row-select {
+            min-height: var(--tap); max-width: 62%; padding: 0 20px 0 0;
+            font: inherit; letter-spacing: inherit; color: var(--accent-text);
+            background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='16' viewBox='0 0 10 16'%3E%3Cpath d='M2 6l3-3 3 3M2 10l3 3 3-3' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right center;
+            border: 0; border-radius: 8px; appearance: none; -webkit-appearance: none;
+            text-align: right; text-align-last: right; text-overflow: ellipsis;
+            transition: opacity 0.15s ease;
+        }
+        .row-select:hover:not(:disabled) { opacity: 0.7; }
+        .row-select:disabled { color: var(--label-3); }
+        .row-select span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        /* iOS-style switch. The button is the 64x44 hit area, the track and knob are drawn on it. */
+        .switch { position: relative; width: 64px; height: var(--tap); border-radius: 22px; flex-shrink: 0; }
+        .switch::before {
+            content: ""; position: absolute; right: 0; top: 50%; width: 51px; height: 31px; margin-top: -15.5px;
+            border-radius: 16px; background-color: var(--fill-strong); transition: background-color 0.2s ease;
+        }
+        .switch::after {
+            content: ""; position: absolute; top: 50%; left: 15px; width: 27px; height: 27px; margin-top: -13.5px;
+            border-radius: 50%; background-color: #fff;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16);
+            transition: transform 0.2s ease;
+        }
+        .switch:hover::before { background-color: rgba(120, 120, 128, 0.3); }
+        .switch[aria-checked="true"]::before, .switch[aria-checked="true"]:hover::before { background-color: var(--accent-fill); }
+        .switch[aria-checked="true"]::after { transform: translateX(20px); }
+        .switch:active::after { width: 33px; }
+        .switch[aria-checked="true"]:active::after { transform: translateX(14px); }
 
         .app-footer {
-            padding: 12px 20px;
-            border-top: 1px solid var(--border-subtle);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
-            font-size: 0.78rem;
-            color: var(--text-secondary);
-            font-variant-numeric: tabular-nums;
+            display: flex; justify-content: center; gap: 4px 16px; flex-wrap: wrap;
+            padding: 24px 4px 0; font-size: 0.8125rem; color: var(--label-2); font-variant-numeric: tabular-nums;
         }
 
-        /* Below tablet width, stack the live stage above the snapshot dock so video keeps full width */
         @media (max-width: 760px) {
-            .container {
-                max-width: 680px;
-            }
-
-            .app-body {
-                grid-template-columns: 1fr;
-                gap: 16px;
-            }
-
-            .stage {
-                order: 1;
-            }
-
-            .snapshot-dock {
-                order: 2;
-                width: 100%;
-                max-width: 360px;
-                margin: 0 auto;
-            }
-
-            .controls {
-                align-items: stretch;
-            }
-
-            .secondary-controls {
-                width: 100%;
-                justify-content: space-between;
-            }
-
-            .device-select {
-                flex: 1 1 160px;
-                max-width: none;
-            }
+            .app-body { grid-template-columns: 1fr; grid-template-areas: "stage" "settings" "dock"; grid-template-rows: auto; gap: 16px; }
         }
 
         @media (max-width: 480px) {
-            body {
-                padding: 12px;
-            }
-
-            .app-header,
-            .app-body,
-            .app-footer {
-                padding-left: 14px;
-                padding-right: 14px;
-            }
-
-            .primary-controls {
-                display: grid;
-                grid-template-columns: 1fr;
-            }
-
-            .btn-capture {
-                width: 100%;
-            }
-
-            .pic-field {
-                width: 100%;
-            }
-
-            .pic-select {
-                flex: 1 1 auto;
-            }
-
-            .secondary-controls {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-            }
-
-            .device-select {
-                grid-column: 1 / -1;
-                width: 100%;
-            }
-
-            .btn-capture kbd {
-                display: none;
-            }
+            body { padding: 16px 12px; }
+            .strip-hint { visibility: hidden; }
+            .shutter-strip { padding: 12px; }
         }
 
         @media (prefers-reduced-motion: reduce) {
-            *,
-            *::before,
-            *::after {
+            *, *::before, *::after {
                 transition-duration: 0.01ms !important;
                 animation-duration: 0.01ms !important;
                 animation-iteration-count: 1 !important;
@@ -732,10 +333,10 @@
     </style>
 </head>
 <body>
-    <div class="container">
+    <div class="app">
         <header class="app-header">
             <div class="brand">
-                <img class="brand-icon" src="favicon.svg" alt="" width="30" height="30">
+                <img class="brand-icon" src="favicon.svg" alt="" width="32" height="32" onerror="this.hidden=true">
                 <h1>SPERCAM <span class="version">V.01</span></h1>
             </div>
             <div class="status-readout" id="cameraStatus" role="status" aria-live="polite" data-state="offline">
@@ -745,6 +346,47 @@
         </header>
 
         <main class="app-body">
+            <section class="stage" aria-labelledby="stageHeading">
+                <h2 id="stageHeading" class="sr-only">Live camera view</h2>
+
+                <div class="camera-unit">
+                    <div class="viewport">
+                        <video id="video" width="1280" height="720" autoplay playsinline muted></video>
+                        <canvas id="canvas" width="1280" height="720" aria-hidden="true"></canvas>
+                        <div class="shutter-flash" id="shutterFlash" aria-hidden="true"></div>
+
+                        <div id="loadingState" class="viewport-overlay" hidden>
+                            <div class="spinner" aria-hidden="true"></div>
+                            <p class="overlay-title">Connecting to camera...</p>
+                            <p class="overlay-detail">Allow browser camera access if prompted.</p>
+                        </div>
+
+                        <div id="offlineState" class="viewport-overlay">
+                            <p class="overlay-title">Camera is off</p>
+                            <p class="overlay-detail">Turn on the camera to preview and capture 16:9 PNG frames.</p>
+                            <button id="startBtn" type="button" class="btn-prominent">Enable Camera</button>
+                        </div>
+
+                        <div id="errorState" class="viewport-overlay" role="alert" hidden>
+                            <p class="overlay-title">Camera unavailable</p>
+                            <p id="errorMsg" class="error-detail"></p>
+                            <button id="retryBtn" type="button" class="btn-prominent">Retry Camera</button>
+                        </div>
+                    </div>
+
+                    <div class="shutter-strip">
+                        <p class="strip-hint"><kbd>Space</kbd> to capture</p>
+                        <button id="snapBtn" type="button" class="shutter" disabled>
+                            <span class="sr-only">Capture Photo</span>
+                            <span class="shutter-core" aria-hidden="true"></span>
+                        </button>
+                        <div class="strip-end">
+                            <button id="cameraToggleBtn" type="button" class="strip-btn" disabled>Turn Off</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <aside class="snapshot-dock" id="previewArea" aria-labelledby="dockHeading">
                 <div class="dock-header">
                     <h2 id="dockHeading">Snapshot</h2>
@@ -753,10 +395,6 @@
 
                 <a class="draggable-preview" id="snapshotLink" download="spercam-snapshot.png"
                    aria-label="Captured snapshot. Drag to a folder or click to save.">
-                    <span class="reticle preview-reticle reticle-tl" aria-hidden="true"></span>
-                    <span class="reticle preview-reticle reticle-tr" aria-hidden="true"></span>
-                    <span class="reticle preview-reticle reticle-bl" aria-hidden="true"></span>
-                    <span class="reticle preview-reticle reticle-br" aria-hidden="true"></span>
                     <span class="preview-empty">
                         <span class="preview-empty-title">No snapshot yet</span>
                         <span class="preview-empty-sub">Capture a frame to save or drag out.</span>
@@ -765,67 +403,40 @@
                 </a>
 
                 <div class="dock-actions">
-                    <button id="saveBtn" type="button" class="btn-secondary" disabled>Save PNG</button>
-                    <button id="clearBtn" type="button" class="btn-ghost" disabled>Clear</button>
+                    <button id="saveBtn" type="button" class="btn-tinted" disabled>Save PNG</button>
+                    <button id="clearBtn" type="button" class="btn-plain" disabled>Clear</button>
                 </div>
 
                 <p class="hint" id="snapshotHint">Drag preview to a folder or click Save PNG.</p>
             </aside>
 
-            <section class="stage" aria-labelledby="stageHeading">
-                <h2 id="stageHeading" class="sr-only">Live camera view</h2>
-
-                <div class="viewport">
-                    <video id="video" width="1280" height="720" autoplay playsinline muted></video>
-                    <canvas id="canvas" width="1280" height="720" aria-hidden="true"></canvas>
-
-                    <span class="reticle reticle-tl" aria-hidden="true"></span>
-                    <span class="reticle reticle-tr" aria-hidden="true"></span>
-                    <span class="reticle reticle-bl" aria-hidden="true"></span>
-                    <span class="reticle reticle-br" aria-hidden="true"></span>
-                    <div class="shutter-flash" id="shutterFlash" aria-hidden="true"></div>
-
-                    <div id="loadingState" class="viewport-overlay" hidden>
-                        <div class="spinner" aria-hidden="true"></div>
-                        <p class="overlay-title">Connecting to camera...</p>
-                        <p class="overlay-detail">Allow browser camera access if prompted.</p>
-                    </div>
-
-                    <div id="offlineState" class="viewport-overlay">
-                        <p class="overlay-title">Camera is off</p>
-                        <p class="overlay-detail">Turn on the camera to preview and capture 16:9 PNG frames.</p>
-                        <button id="startBtn" type="button" class="btn-primary">Enable Camera</button>
-                    </div>
-
-                    <div id="errorState" class="viewport-overlay" role="alert" hidden>
-                        <p class="overlay-title">Camera unavailable</p>
-                        <p id="errorMsg" class="error-detail"></p>
-                        <button id="retryBtn" type="button" class="btn-primary">Retry Camera</button>
-                    </div>
-                </div>
-
-                <div class="controls">
-                    <div class="primary-controls">
-                        <button id="snapBtn" type="button" class="btn-primary btn-capture" disabled>
-                            <span>Capture Photo</span>
-                            <kbd aria-hidden="true">Space</kbd>
-                        </button>
-
-                        <div class="pic-field">
-                            <label for="picSelect">PIC</label>
-                            <select id="picSelect" class="pic-select"></select>
+            <section class="settings" aria-labelledby="settingsHeading">
+                <h2 id="settingsHeading" class="group-title">Capture settings</h2>
+                <div class="group">
+                    <div class="row">
+                        <label for="picBtn" id="picLabel">PIC</label>
+                        <div class="menu-anchor">
+                            <button id="picBtn" type="button" class="row-select" aria-haspopup="listbox" aria-expanded="false" aria-controls="picMenu">
+                                <span id="picValue"></span>
+                            </button>
+                            <ul id="picMenu" class="menu" role="listbox" aria-labelledby="picLabel" tabindex="-1" hidden></ul>
                         </div>
                     </div>
-
-                    <div class="secondary-controls">
-                        <label class="sr-only" for="cameraSelect">Camera device</label>
-                        <select id="cameraSelect" class="device-select" disabled>
-                            <option value="">Default camera</option>
-                        </select>
-                        <button id="mirrorBtn" type="button" class="btn-secondary" aria-pressed="false">Mirror: Off</button>
-                        <button id="cameraToggleBtn" type="button" class="btn-ghost" disabled>Turn Off</button>
+                    <div class="row" id="cameraRow">
+                        <label for="cameraBtn" id="cameraLabel">Camera</label>
+                        <div class="menu-anchor">
+                            <button id="cameraBtn" type="button" class="row-select" aria-haspopup="listbox" aria-expanded="false" aria-controls="cameraMenu" disabled>
+                                <span id="cameraValue">Default camera</span>
+                            </button>
+                            <ul id="cameraMenu" class="menu" role="listbox" aria-labelledby="cameraLabel" tabindex="-1" hidden></ul>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <span id="mirrorLabel">Mirror</span>
+                        <button id="mirrorBtn" type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="mirrorLabel"></button>
                     </div>
                 </div>
+                <p class="group-note">The PIC name and capture time are stamped on every photo.</p>
             </section>
         </main>
 
@@ -853,12 +464,17 @@
         const startBtn = document.getElementById('startBtn');
         const retryBtn = document.getElementById('retryBtn');
         const snapBtn = document.getElementById('snapBtn');
-        const picSelect = document.getElementById('picSelect');
+        const picBtn = document.getElementById('picBtn');
+        const picValue = document.getElementById('picValue');
+        const picMenu = document.getElementById('picMenu');
         const saveBtn = document.getElementById('saveBtn');
         const clearBtn = document.getElementById('clearBtn');
         const mirrorBtn = document.getElementById('mirrorBtn');
         const cameraToggleBtn = document.getElementById('cameraToggleBtn');
-        const cameraSelect = document.getElementById('cameraSelect');
+        const cameraRow = document.getElementById('cameraRow');
+        const cameraBtn = document.getElementById('cameraBtn');
+        const cameraValue = document.getElementById('cameraValue');
+        const cameraMenu = document.getElementById('cameraMenu');
         const cameraStatus = document.getElementById('cameraStatus');
         const cameraStatusText = document.getElementById('cameraStatusText');
         const loadingState = document.getElementById('loadingState');
@@ -922,7 +538,7 @@
 
             video.srcObject = null;
             snapBtn.disabled = true;
-            cameraSelect.disabled = true;
+            cameraPicker.setDisabled(true);
 
             if (nextState === 'offline') {
                 showViewportState('offline');
@@ -937,8 +553,8 @@
 
         async function populateCameraList() {
             if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
-                cameraSelect.hidden = true;
-                cameraSelect.disabled = true;
+                cameraRow.hidden = true;
+                cameraPicker.setDisabled(true);
                 return;
             }
 
@@ -946,20 +562,17 @@
                 const devices = await navigator.mediaDevices.enumerateDevices();
                 const videoInputs = devices.filter((device) => device.kind === 'videoinput');
 
-                cameraSelect.innerHTML = '';
                 if (videoInputs.length === 0) {
-                    cameraSelect.hidden = true;
-                    cameraSelect.disabled = true;
+                    cameraRow.hidden = true;
+                    cameraPicker.setDisabled(true);
                     return;
                 }
 
-                cameraSelect.hidden = false;
-                videoInputs.forEach((device, index) => {
-                    const option = document.createElement('option');
-                    option.value = device.deviceId;
-                    option.textContent = device.label || `Camera ${index + 1}`;
-                    cameraSelect.appendChild(option);
-                });
+                cameraRow.hidden = false;
+                cameraPicker.setOptions(videoInputs.map((device, index) => ({
+                    value: device.deviceId,
+                    label: device.label || `Camera ${index + 1}`
+                })));
 
                 const activeTrack = stream && stream.getVideoTracks()[0];
                 const activeDeviceId = activeTrack && activeTrack.getSettings ? activeTrack.getSettings().deviceId : '';
@@ -969,11 +582,11 @@
                     selectedDeviceId = videoInputs[0].deviceId;
                 }
 
-                cameraSelect.value = selectedDeviceId;
-                cameraSelect.disabled = !stream || videoInputs.length <= 1;
+                cameraPicker.setValue(selectedDeviceId);
+                cameraPicker.setDisabled(!stream || videoInputs.length <= 1);
             } catch (err) {
-                cameraSelect.hidden = true;
-                cameraSelect.disabled = true;
+                cameraRow.hidden = true;
+                cameraPicker.setDisabled(true);
             }
         }
 
@@ -1065,30 +678,190 @@
             return String(value).padStart(2, '0');
         }
 
-        function initPicSelect() {
-            picSelect.innerHTML = '';
-            PIC_OPTIONS.forEach((name) => {
-                const option = document.createElement('option');
-                option.value = name;
-                option.textContent = name;
-                picSelect.appendChild(option);
+        // iOS-style pull-down menu. Replaces native <select>, whose popup ignores the app theme in dark mode.
+        function createMenuPicker({ button, valueEl, menu, onChange }) {
+            let options = [];
+            let selected = '';
+            let activeIndex = -1;
+
+            function renderSelection() {
+                const current = options.find((option) => option.value === selected);
+                valueEl.textContent = current ? current.label : '';
+                menu.querySelectorAll('[role="option"]').forEach((item, i) => {
+                    item.setAttribute('aria-selected', String(options[i].value === selected));
+                });
+            }
+
+            function setActive(index) {
+                const items = menu.querySelectorAll('[role="option"]');
+                if (items.length === 0) return;
+                activeIndex = (index + items.length) % items.length;
+                items.forEach((item, i) => item.classList.toggle('is-active', i === activeIndex));
+                menu.setAttribute('aria-activedescendant', items[activeIndex].id);
+            }
+
+            function open() {
+                if (button.disabled || !menu.hidden || options.length === 0) return;
+                menu.classList.remove('opens-up');
+                menu.hidden = false;
+                button.setAttribute('aria-expanded', 'true');
+
+                // Flip upward when the menu would run off the bottom of the viewport.
+                const triggerRect = button.getBoundingClientRect();
+                const menuHeight = menu.offsetHeight;
+                if (triggerRect.bottom + menuHeight + 8 > window.innerHeight && triggerRect.top > menuHeight + 8) {
+                    menu.classList.add('opens-up');
+                }
+                setActive(options.findIndex((option) => option.value === selected));
+                menu.focus();
+            }
+
+            function close(returnFocus) {
+                if (menu.hidden) return;
+                menu.hidden = true;
+                button.setAttribute('aria-expanded', 'false');
+                if (returnFocus) button.focus();
+            }
+
+            function setValue(value) {
+                selected = value;
+                renderSelection();
+            }
+
+            function choose(value) {
+                setValue(value);
+                close(true);
+                if (onChange) onChange(value);
+            }
+
+            function setOptions(list) {
+                options = list;
+                menu.innerHTML = '';
+                options.forEach((option, index) => {
+                    const item = document.createElement('li');
+                    item.setAttribute('role', 'option');
+                    item.id = `${menu.id}Option${index}`;
+                    item.textContent = option.label;
+                    item.addEventListener('pointermove', () => {
+                        if (activeIndex !== index) setActive(index);
+                    });
+                    item.addEventListener('click', () => choose(option.value));
+                    menu.appendChild(item);
+                });
+                renderSelection();
+            }
+
+            function setDisabled(isDisabled) {
+                button.disabled = isDisabled;
+                if (isDisabled) close(false);
+            }
+
+            button.addEventListener('click', () => {
+                if (menu.hidden) {
+                    open();
+                } else {
+                    close(true);
+                }
             });
 
+            button.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    open();
+                }
+            });
+
+            // Keys handled here stop at the menu so Space never triggers a capture.
+            menu.addEventListener('keydown', (e) => {
+                switch (e.key) {
+                    case 'ArrowDown':
+                        setActive(activeIndex + 1);
+                        break;
+                    case 'ArrowUp':
+                        setActive(activeIndex - 1);
+                        break;
+                    case 'Home':
+                        setActive(0);
+                        break;
+                    case 'End':
+                        setActive(options.length - 1);
+                        break;
+                    case 'Enter':
+                    case ' ':
+                        if (activeIndex >= 0) {
+                            choose(options[activeIndex].value);
+                        } else {
+                            close(true);
+                        }
+                        break;
+                    case 'Escape':
+                        close(true);
+                        break;
+                    case 'Tab':
+                        close(false);
+                        return;
+                    default:
+                        return;
+                }
+                e.preventDefault();
+                e.stopPropagation();
+            });
+
+            document.addEventListener('pointerdown', (e) => {
+                if (!menu.hidden && !menu.contains(e.target) && !button.contains(e.target)) {
+                    close(false);
+                }
+            });
+
+            return { setOptions, setValue, setDisabled, close, getValue: () => selected };
+        }
+
+        const picPicker = createMenuPicker({
+            button: picBtn,
+            valueEl: picValue,
+            menu: picMenu,
+            onChange: (name) => {
+                try {
+                    localStorage.setItem(PIC_STORAGE_KEY, name);
+                } catch (err) {
+                    // Ignore storage write errors in restricted browser contexts.
+                }
+            }
+        });
+
+        const cameraPicker = createMenuPicker({
+            button: cameraBtn,
+            valueEl: cameraValue,
+            menu: cameraMenu,
+            onChange: (deviceId) => {
+                selectedDeviceId = deviceId;
+                if (stream) {
+                    startCamera(selectedDeviceId);
+                }
+            }
+        });
+        cameraPicker.setOptions([{ value: '', label: 'Default camera' }]);
+        cameraPicker.setValue('');
+        cameraPicker.setDisabled(true);
+
+        function initPicSelect() {
+            picPicker.setOptions(PIC_OPTIONS.map((name) => ({ value: name, label: name })));
+
             if (PIC_OPTIONS.length === 0) {
-                picSelect.disabled = true;
+                picPicker.setDisabled(true);
                 return;
             }
 
             try {
                 const savedPic = localStorage.getItem(PIC_STORAGE_KEY);
                 if (savedPic && PIC_OPTIONS.includes(savedPic)) {
-                    picSelect.value = savedPic;
+                    picPicker.setValue(savedPic);
                     return;
                 }
             } catch (err) {
                 // Ignore storage blocks and keep the first configured PIC active.
             }
-            picSelect.value = PIC_OPTIONS[0];
+            picPicker.setValue(PIC_OPTIONS[0]);
         }
 
         function drawCaptureStamp(context, canvasWidth, canvasHeight, line1, line2) {
@@ -1177,7 +950,7 @@
             const now = new Date();
             const timeLabel = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
             const dateLabel = `${pad2(now.getDate())}-${pad2(now.getMonth() + 1)}-${now.getFullYear()}`;
-            const picName = picSelect.value || PIC_OPTIONS[0] || '';
+            const picName = picPicker.getValue() || PIC_OPTIONS[0] || '';
             const stampLine1 = `${timeLabel} | ${dateLabel}`;
 
             // Draw the stamp after context.restore() so Mirror: On never flips the text.
@@ -1242,29 +1015,13 @@
         mirrorBtn.addEventListener('click', () => {
             isMirrored = !isMirrored;
             video.classList.toggle('is-mirrored', isMirrored);
-            mirrorBtn.setAttribute('aria-pressed', String(isMirrored));
-            mirrorBtn.textContent = isMirrored ? 'Mirror: On' : 'Mirror: Off';
+            mirrorBtn.setAttribute('aria-checked', String(isMirrored));
         });
 
         cameraToggleBtn.addEventListener('click', () => {
             if (stream) {
                 stopCamera('offline');
             } else {
-                startCamera(selectedDeviceId);
-            }
-        });
-
-        picSelect.addEventListener('change', () => {
-            try {
-                localStorage.setItem(PIC_STORAGE_KEY, picSelect.value);
-            } catch (err) {
-                // Ignore storage write errors in restricted browser contexts.
-            }
-        });
-
-        cameraSelect.addEventListener('change', () => {
-            selectedDeviceId = cameraSelect.value;
-            if (stream) {
                 startCamera(selectedDeviceId);
             }
         });

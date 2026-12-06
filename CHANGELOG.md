@@ -1,5 +1,64 @@
 # Changelog
 
+All notable changes to SPERCAM are listed here, newest first.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased] Apple-style redesign
+
+Visual redesign in the style of iOS and macOS before Liquid Glass. Capture behavior, file naming, and the PNG stamp are unchanged.
+
+### Fixed
+- Dark mode: the native Camera dropdown opened with a white background and white text, so options were unreadable. Native selects ignore the app theme in some browsers, so the Camera selector now uses the same custom menu as PIC, themed for light and dark.
+- Dark mode: the first version of the custom menu stayed white because its dark styles were overridden by the base rule. Menu colors and shadow are now theme tokens that switch with the system appearance.
+
+### Added
+- Custom PIC and Camera menus styled like an iOS pull-down menu: rounded floating panel, hairline separators, checkmark on the selected name, and press and hover highlights.
+  - Keyboard support: Arrow Up and Down, Home, End, Enter or Space to choose, Escape to close, Tab to leave.
+  - Closes on outside click and returns focus to the PIC button.
+  - Opens upward when there is no room below.
+  - Pressing Space inside the menu never triggers a capture.
+- iOS-style switch for Mirror, exposed to assistive tech as a switch with an on or off state.
+- Light and dark appearance that follows the system setting, with both themes covered.
+- "Capture settings" group with a note stating that the PIC name and capture time are stamped on every photo.
+- Theme color meta tags for light and dark.
+
+### Changed
+- Header uses a large iOS-style title with a status capsule. The status dot still shows offline, loading, live, and error.
+- Camera area is a black unit with the viewfinder on top and a control strip below: round white shutter in the center, a `Space` hint on the left, and Turn Off or Turn On on the right.
+- Capture Photo is now the round shutter button. Its accessible name is still "Capture Photo".
+- Snapshot dock is a white card with a 16:9 preview, a tinted Save PNG button, and a red Clear button.
+- PIC and Camera selection live in an inset grouped list with the Mirror switch.
+- Type uses the Apple system font stack (SF on Apple devices) with iOS-like sizes and spacing.
+- One blue accent is used for primary actions, links, focus rings, and the switch.
+- Mobile order is now camera, settings, snapshot, so the PIC can be set before capturing.
+- Brand icon hides itself if `favicon.svg` is missing instead of showing a broken image.
+
+### Removed
+- Corner reticle brackets on the viewfinder and the empty snapshot slot.
+- Heavy outer shell, borders, and the large container shadow.
+- Native `<select>` for PIC and Camera, replaced by the custom menu above.
+- The "Mirror: On" and "Mirror: Off" text swap, replaced by the switch.
+
+### Notes
+- `favicon.svg` and `apple-touch-icon.png` are referenced but are not part of this delivery. Add them next to `index.html`.
+- Tested in headless Chromium with a fake camera in light, dark, and a 390px wide viewport. Real camera permission prompts, Safari, and Firefox were not tested.
+
+## Baseline: V.01 original build
+
+Starting point for this changelog. Features present before the redesign:
+
+- Live webcam preview with automatic start on page load, 1280x720 requested.
+- 16:9 capture to a 1280x720 PNG, stamped with time, date, and the selected PIC.
+- Files named `HHMMSS_DDMMYYYY_PIC.png`.
+- Save by button, click, or drag from the preview.
+- Space key shortcut for capture.
+- PIC list set in code (`PIC_OPTIONS`) and remembered in local storage.
+- Camera device selector, mirror toggle, and camera on or off control.
+- Loading, offline, and error states with retry.
+- Everything processed locally in the browser.
+
+## History: Aricha V01
+
 All notable changes to Aricha V01 are recorded here, newest first.
 Each entry matches a commit in this repository.
 
