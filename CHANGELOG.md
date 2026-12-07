@@ -3,6 +3,16 @@
 All notable changes to SPERCAM are listed here, newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [07-12-2026] Clean file drag-and-drop without new-tab or download.png fallback
+
+### Fixed
+- Dragging the captured snapshot onto another drop target or browser tab no longer opens a new tab (`blob:` URI navigation) or falls back to `download.png`. Replaced the `<a id="snapshotLink">` wrapper around `#snapshotImg` with a `<div id="snapshotPreview" role="button">` drag host, disabled native image dragging (`draggable="false"` / `pointer-events: none`) on `#snapshotImg`, and moved programmatic downloads to a hidden `<a id="downloadLink">`.
+- `dragstart` on `#snapshotPreview` now calls `e.dataTransfer.clearData()`, sets `effectAllowed = 'copyMove'` so both copy and move dropzones accept without a block cursor, attaches a real `new File([blob], '<HHMMSS>_<DDMMYYYY>_<PIC>.png', { type: 'image/png' })` via `e.dataTransfer.items.add()`, sets Chromium `DownloadURL`, and attaches the snapshot thumbnail with `setDragImage`.
+- Added a monotonic `captureToken` guard in `captureSnapshot` and `clearSnapshot` so rapid captures or clearing mid-encode cannot leave stale preview state, and wired `snapshotImg.src` directly to the Blob URL without an extra `FileReader` base64 pass.
+
+### Verified
+- Live browser drag-and-drop test against a same-origin iframe harness in Chromium confirmed `copy` and `move` drops both received `filesCount: 1`, `fileName: "152530_07122026_ADYA.png"`, `fileType: "image/png"`, `hasUriList: false`, `hasHtml: false`, 0 console errors, and no new tab opened.
+
 ## [06-12-2026] Apple-style redesign
 
 Visual redesign in the style of iOS and macOS before Liquid Glass. Capture behavior, file naming, and the PNG stamp are unchanged.

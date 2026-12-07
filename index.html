@@ -215,11 +215,10 @@
             display: flex; align-items: center; justify-content: center;
             transition: filter 0.15s ease, transform 0.1s ease;
         }
-        .draggable-preview[href] { cursor: grab; }
-        .draggable-preview[href]:hover { filter: brightness(0.94); }
-        .draggable-preview[href]:active { cursor: grabbing; transform: scale(0.99); }
-        .draggable-preview img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: grab; -webkit-user-drag: element; }
-        .draggable-preview img:active { cursor: grabbing; }
+        .snapshot-dock.has-snapshot .draggable-preview { cursor: grab; }
+        .snapshot-dock.has-snapshot .draggable-preview:hover { filter: brightness(0.94); }
+        .snapshot-dock.has-snapshot .draggable-preview:active { cursor: grabbing; transform: scale(0.99); }
+        .draggable-preview img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; user-select: none; -webkit-user-drag: none; }
         .preview-empty { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px; text-align: center; }
         .preview-empty-title { font-size: 0.9375rem; font-weight: 600; color: var(--label); }
         .preview-empty-sub { font-size: 0.8125rem; color: var(--label-2); }
@@ -393,14 +392,15 @@
                     <span class="meta-readout" id="snapshotMeta">Ready</span>
                 </div>
 
-                <a class="draggable-preview" id="snapshotLink" download="spercam-snapshot.png"
-                   aria-label="Captured snapshot. Drag to a folder or click to save.">
+                <div class="draggable-preview" id="snapshotPreview" role="button" tabindex="-1" draggable="false"
+                     aria-label="Captured snapshot. Drag to export or click to save.">
                     <span class="preview-empty">
                         <span class="preview-empty-title">No snapshot yet</span>
                         <span class="preview-empty-sub">Capture a frame to save or drag out.</span>
                     </span>
-                    <img id="snapshotImg" width="1280" height="720" alt="" draggable="true" hidden>
-                </a>
+                    <img id="snapshotImg" width="1280" height="720" alt="" draggable="false" hidden>
+                </div>
+                <a id="downloadLink" hidden aria-hidden="true" tabindex="-1"></a>
 
                 <div class="dock-actions">
                     <button id="saveBtn" type="button" class="btn-tinted" disabled>Save PNG</button>
@@ -482,13 +482,17 @@
         const errorState = document.getElementById('errorState');
         const errorMsg = document.getElementById('errorMsg');
         const previewArea = document.getElementById('previewArea');
-        const snapshotLink = document.getElementById('snapshotLink');
+        const snapshotPreview = document.getElementById('snapshotPreview');
+        const downloadLink = document.getElementById('downloadLink');
         const snapshotImg = document.getElementById('snapshotImg');
         const snapshotMeta = document.getElementById('snapshotMeta');
         const shutterFlash = document.getElementById('shutterFlash');
 
         let stream = null;
+        let currentBlob = null;
         let currentBlobUrl = null;
+        let currentFileName = '';
+        let captureToken = 0;
         let isMirrored = false;
         let selectedDeviceId = '';
         let requestInFlight = false;
@@ -659,19 +663,31 @@
         }
 
         function clearSnapshot() {
+            captureToken++;
             if (currentBlobUrl) {
                 URL.revokeObjectURL(currentBlobUrl);
                 currentBlobUrl = null;
             }
+            currentBlob = null;
+            currentFileName = '';
             snapshotImg.hidden = true;
             snapshotImg.removeAttribute('src');
             snapshotImg.alt = '';
-            snapshotLink.removeAttribute('href');
-            snapshotLink.download = 'spercam-snapshot.png';
+            snapshotPreview.draggable = false;
+            snapshotPreview.tabIndex = -1;
+            downloadLink.removeAttribute('href');
+            downloadLink.removeAttribute('download');
             snapshotMeta.textContent = 'Ready';
             saveBtn.disabled = true;
             clearBtn.disabled = true;
             previewArea.classList.remove('has-snapshot');
+        }
+
+        function downloadSnapshot() {
+            if (!currentBlobUrl || !currentFileName) return;
+            downloadLink.href = currentBlobUrl;
+            downloadLink.download = currentFileName;
+            downloadLink.click();
         }
 
         function pad2(value) {
@@ -958,9 +974,11 @@
 
             triggerShutterFlash();
 
-            // Single PNG encode feeds both the blob download and FileReader drag image.
+            const token = ++captureToken;
+
+            // Single PNG encode feeds preview, download link, File drag item, and DownloadURL.
             canvas.toBlob((blob) => {
-                if (!blob) return;
+                if (!blob || token !== captureToken) return;
 
                 const timeCompact = `${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}`;
                 const dateCompact = `${pad2(now.getDate())}${pad2(now.getMonth() + 1)}${now.getFullYear()}`;
@@ -971,20 +989,20 @@
                 if (currentBlobUrl) {
                     URL.revokeObjectURL(currentBlobUrl);
                 }
+                currentBlob = blob;
                 currentBlobUrl = URL.createObjectURL(blob);
+                currentFileName = fileName;
 
-                const reader = new FileReader();
-                reader.onload = () => {
-                    snapshotImg.src = reader.result;
-                    snapshotImg.alt = picName
-                        ? `Captured snapshot by ${picName} on ${dateLabel} at ${timeLabel}`
-                        : `Captured snapshot on ${dateLabel} at ${timeLabel}`;
-                    snapshotImg.hidden = false;
-                };
-                reader.readAsDataURL(blob);
+                snapshotImg.src = currentBlobUrl;
+                snapshotImg.alt = picName
+                    ? `Captured snapshot by ${picName} on ${dateLabel} at ${timeLabel}`
+                    : `Captured snapshot on ${dateLabel} at ${timeLabel}`;
+                snapshotImg.hidden = false;
 
-                snapshotLink.href = currentBlobUrl;
-                snapshotLink.download = fileName;
+                snapshotPreview.draggable = true;
+                snapshotPreview.tabIndex = 0;
+                downloadLink.href = currentBlobUrl;
+                downloadLink.download = fileName;
                 snapshotMeta.textContent = picName
                     ? `${picName} \u00b7 ${timeLabel} \u00b7 ${sizeKb} KB`
                     : `${timeLabel} \u00b7 ${sizeKb} KB`;
@@ -1004,9 +1022,14 @@
         retryBtn.addEventListener('click', () => startCamera(selectedDeviceId));
         snapBtn.addEventListener('click', captureSnapshot);
 
-        saveBtn.addEventListener('click', () => {
-            if (snapshotLink.hasAttribute('href')) {
-                snapshotLink.click();
+        saveBtn.addEventListener('click', downloadSnapshot);
+
+        snapshotPreview.addEventListener('click', downloadSnapshot);
+
+        snapshotPreview.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                downloadSnapshot();
             }
         });
 
@@ -1030,22 +1053,45 @@
             if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
             if (!stream || snapBtn.disabled) return;
 
-            const activeTag = document.activeElement ? document.activeElement.tagName : '';
-            if (['BUTTON', 'A', 'SELECT', 'INPUT', 'TEXTAREA'].includes(activeTag)) return;
+            const activeEl = document.activeElement;
+            const activeTag = activeEl ? activeEl.tagName : '';
+            const activeRole = activeEl ? activeEl.getAttribute('role') : '';
+            if (['BUTTON', 'A', 'SELECT', 'INPUT', 'TEXTAREA'].includes(activeTag) || activeRole === 'button') return;
 
             e.preventDefault();
             captureSnapshot();
         });
 
-        // Chrome and Edge name the dragged file through DownloadURL;
-        // Firefox and Safari use the native image drag of the <img>.
-        snapshotImg.addEventListener('dragstart', (e) => {
-            if (!currentBlobUrl) return;
+        // Clear native URL/img drag data so drops pass a named File without opening a tab.
+        snapshotPreview.addEventListener('dragstart', (e) => {
+            if (!currentBlob || !currentBlobUrl || !currentFileName) {
+                e.preventDefault();
+                return;
+            }
+
+            e.dataTransfer.clearData();
+            e.dataTransfer.effectAllowed = 'copyMove';
+
             try {
-                e.dataTransfer.setData('DownloadURL', `image/png:${snapshotLink.download}:${currentBlobUrl}`);
-                e.dataTransfer.effectAllowed = 'copy';
+                const file = new File([currentBlob], currentFileName, {
+                    type: 'image/png',
+                    lastModified: Date.now()
+                });
+                e.dataTransfer.items.add(file);
             } catch (err) {
-                // Non-Chromium browsers ignore DownloadURL and keep the image payload.
+                // Continue with DownloadURL when DataTransferItemList.add is unavailable.
+            }
+
+            try {
+                e.dataTransfer.setData('DownloadURL', `image/png:${currentFileName}:${currentBlobUrl}`);
+            } catch (err) {
+                // Non-Chromium browsers ignore DownloadURL and use the File item above.
+            }
+
+            if (typeof e.dataTransfer.setDragImage === 'function' && !snapshotImg.hidden) {
+                const offsetX = Math.round(snapshotImg.clientWidth / 2);
+                const offsetY = Math.round(snapshotImg.clientHeight / 2);
+                e.dataTransfer.setDragImage(snapshotImg, offsetX, offsetY);
             }
         });
 
@@ -1055,6 +1101,8 @@
                 URL.revokeObjectURL(currentBlobUrl);
                 currentBlobUrl = null;
             }
+            currentBlob = null;
+            currentFileName = '';
         });
 
         window.addEventListener('DOMContentLoaded', () => {

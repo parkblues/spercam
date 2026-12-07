@@ -45,10 +45,8 @@ flowchart LR
 
     subgraph Out["Export Paths"]
         Stamp --> Encode["Single canvas.toBlob('image/png')"]
-        Encode --> Blob["Object URL -> Save PNG / anchor download"]
-        Encode --> Reader["FileReader data URL -> draggable img preview"]
-        Blob --> Drag["Chromium DownloadURL or native img drag"]
-        Reader --> Drag
+        Encode --> Blob["Blob + Object URL -> #snapshotPreview & Save PNG"]
+        Blob --> Drag["clearData() + items.add(File) + DownloadURL (copyMove)"]
     end
 ```
 
@@ -118,7 +116,7 @@ Mobile (<= 760px, 44px minimum tap height on all controls)
 | Camera device | `#cameraSelect` | Lists `videoinput` devices from `enumerateDevices()`; disabled when `<= 1` camera or offline |
 | Mirror toggle | `#mirrorBtn` | Flips `<video>` preview (`scaleX(-1)`) and exported frame while keeping text stamp upright |
 | Camera power | `#cameraToggleBtn` | Stops media tracks (`Turn Off`) or restarts stream (`Turn On`) |
-| Preview / Save PNG | `#snapshotLink` / `#saveBtn` | Downloads `<HHMMSS>_<DDMMYYYY>_<PIC>.png`; dragging `#snapshotImg` exports the file |
+| Preview / Save PNG | `#snapshotPreview` / `#saveBtn` | Clicking either downloads `<HHMMSS>_<DDMMYYYY>_<PIC>.png` via `#downloadLink`; dragging `#snapshotPreview` exports the named PNG `File` |
 | Clear | `#clearBtn` | Revokes blob URL, hides image, resets metadata to `Ready`, disables `Save PNG` and `Clear` |
 
 ### UI State Matrix
@@ -136,9 +134,9 @@ Mobile (<= 760px, 44px minimum tap height on all controls)
 
 | Browser / Method | Transfer Mechanism | Filename Behavior |
 |---|---|---|
-| Chromium / Edge (drag out) | `dragstart` sets `DownloadURL` (`image/png:<filename>:<blobUrl>`) | Preserves `<HHMMSS>_<DDMMYYYY>_<PIC>.png` on drop |
-| Firefox / Safari (drag out) | Native `<img>` drag backed by `FileReader` data URL | Browser assigns default image filename on drop |
-| All browsers (click / `Save PNG`) | `<a href="<blobUrl>" download="<filename>">` | Saves `<HHMMSS>_<DDMMYYYY>_<PIC>.png` directly |
+| Chromium / Edge (drag to OS or desktop) | `#snapshotPreview` `dragstart` runs `clearData()`, sets `effectAllowed = 'copyMove'`, attaches `DownloadURL` (`image/png:<filename>:<blobUrl>`) and `DataTransferItemList.add(File)` | Drops `<HHMMSS>_<DDMMYYYY>_<PIC>.png` without opening a new tab or `download.png` fallback |
+| Web dropzones (same-origin / compatible targets) | Reads `File` (`image/png`, `<HHMMSS>_<DDMMYYYY>_<PIC>.png`) from `e.dataTransfer.files` without `text/uri-list` or HTML link data | Receives named PNG `File`; cross-origin web apps like Google Drive may still block script-created `File` drops under browser security sandboxing (`Save PNG` or drag via Desktop works everywhere) |
+| All browsers (click / `Save PNG`) | Hidden `<a id="downloadLink">` with `blob:` URL and `download="<filename>"` | Saves `<HHMMSS>_<DDMMYYYY>_<PIC>.png` directly |
 
 ## Customizing PIC Options
 
