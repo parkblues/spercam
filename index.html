@@ -218,7 +218,8 @@
         .snapshot-dock.has-snapshot .draggable-preview { cursor: grab; }
         .snapshot-dock.has-snapshot .draggable-preview:hover { filter: brightness(0.94); }
         .snapshot-dock.has-snapshot .draggable-preview:active { cursor: grabbing; transform: scale(0.99); }
-        .draggable-preview img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+        .draggable-preview img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: grab; -webkit-user-drag: element; }
+        .draggable-preview img:active { cursor: grabbing; }
         .preview-empty { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px; text-align: center; }
         .preview-empty-title { font-size: 0.9375rem; font-weight: 600; color: var(--label); }
         .preview-empty-sub { font-size: 0.8125rem; color: var(--label-2); }
@@ -392,13 +393,13 @@
                     <span class="meta-readout" id="snapshotMeta">Ready</span>
                 </div>
 
-                <div class="draggable-preview" id="snapshotPreview" role="button" tabindex="-1" draggable="false"
-                     aria-label="Captured snapshot. Drag to export or click to save.">
+                <div class="draggable-preview" id="snapshotPreview" role="button" tabindex="-1"
+                     aria-label="Captured snapshot. Drag to a folder or click to save.">
                     <span class="preview-empty">
                         <span class="preview-empty-title">No snapshot yet</span>
                         <span class="preview-empty-sub">Capture a frame to save or drag out.</span>
                     </span>
-                    <img id="snapshotImg" width="1280" height="720" alt="" draggable="false" hidden>
+                    <img id="snapshotImg" width="1280" height="720" alt="" draggable="true" hidden>
                 </div>
                 <a id="downloadLink" hidden aria-hidden="true" tabindex="-1"></a>
 
@@ -489,7 +490,6 @@
         const shutterFlash = document.getElementById('shutterFlash');
 
         let stream = null;
-        let currentBlob = null;
         let currentBlobUrl = null;
         let currentFileName = '';
         let captureToken = 0;
@@ -668,12 +668,10 @@
                 URL.revokeObjectURL(currentBlobUrl);
                 currentBlobUrl = null;
             }
-            currentBlob = null;
             currentFileName = '';
             snapshotImg.hidden = true;
             snapshotImg.removeAttribute('src');
             snapshotImg.alt = '';
-            snapshotPreview.draggable = false;
             snapshotPreview.tabIndex = -1;
             downloadLink.removeAttribute('href');
             downloadLink.removeAttribute('download');
@@ -976,7 +974,7 @@
 
             const token = ++captureToken;
 
-            // Single PNG encode feeds preview, download link, File drag item, and DownloadURL.
+            // Single PNG encode feeds the blob download, FileReader drag image, and DownloadURL.
             canvas.toBlob((blob) => {
                 if (!blob || token !== captureToken) return;
 
@@ -989,17 +987,20 @@
                 if (currentBlobUrl) {
                     URL.revokeObjectURL(currentBlobUrl);
                 }
-                currentBlob = blob;
                 currentBlobUrl = URL.createObjectURL(blob);
                 currentFileName = fileName;
 
-                snapshotImg.src = currentBlobUrl;
-                snapshotImg.alt = picName
-                    ? `Captured snapshot by ${picName} on ${dateLabel} at ${timeLabel}`
-                    : `Captured snapshot on ${dateLabel} at ${timeLabel}`;
-                snapshotImg.hidden = false;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    if (token !== captureToken) return;
+                    snapshotImg.src = reader.result;
+                    snapshotImg.alt = picName
+                        ? `Captured snapshot by ${picName} on ${dateLabel} at ${timeLabel}`
+                        : `Captured snapshot on ${dateLabel} at ${timeLabel}`;
+                    snapshotImg.hidden = false;
+                };
+                reader.readAsDataURL(blob);
 
-                snapshotPreview.draggable = true;
                 snapshotPreview.tabIndex = 0;
                 downloadLink.href = currentBlobUrl;
                 downloadLink.download = fileName;
@@ -1062,36 +1063,18 @@
             captureSnapshot();
         });
 
-        // Clear native URL/img drag data so drops pass a named File without opening a tab.
-        snapshotPreview.addEventListener('dragstart', (e) => {
-            if (!currentBlob || !currentBlobUrl || !currentFileName) {
+        // Chrome and Edge name the dragged file through DownloadURL for Desktop/Explorer drops;
+        // Firefox and Safari use the native image drag of the <img> without an <a> link wrapper.
+        snapshotImg.addEventListener('dragstart', (e) => {
+            if (!currentBlobUrl || !currentFileName) {
                 e.preventDefault();
                 return;
             }
-
-            e.dataTransfer.clearData();
-            e.dataTransfer.effectAllowed = 'copyMove';
-
-            try {
-                const file = new File([currentBlob], currentFileName, {
-                    type: 'image/png',
-                    lastModified: Date.now()
-                });
-                e.dataTransfer.items.add(file);
-            } catch (err) {
-                // Continue with DownloadURL when DataTransferItemList.add is unavailable.
-            }
-
             try {
                 e.dataTransfer.setData('DownloadURL', `image/png:${currentFileName}:${currentBlobUrl}`);
+                e.dataTransfer.effectAllowed = 'copy';
             } catch (err) {
-                // Non-Chromium browsers ignore DownloadURL and use the File item above.
-            }
-
-            if (typeof e.dataTransfer.setDragImage === 'function' && !snapshotImg.hidden) {
-                const offsetX = Math.round(snapshotImg.clientWidth / 2);
-                const offsetY = Math.round(snapshotImg.clientHeight / 2);
-                e.dataTransfer.setDragImage(snapshotImg, offsetX, offsetY);
+                // Non-Chromium browsers ignore DownloadURL and keep the native image payload.
             }
         });
 
@@ -1101,7 +1084,6 @@
                 URL.revokeObjectURL(currentBlobUrl);
                 currentBlobUrl = null;
             }
-            currentBlob = null;
             currentFileName = '';
         });
 

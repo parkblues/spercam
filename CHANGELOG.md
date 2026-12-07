@@ -3,6 +3,12 @@
 All notable changes to SPERCAM are listed here, newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [07-12-2026] Restore native img OS drag without link wrapper
+
+### Fixed
+- Restored `draggable="true"` and native `FileReader` data URL preview on `#snapshotImg` inside `<div id="snapshotPreview">` (no `<a href>` wrapper), fixing OS Desktop/Explorer drag broken by `clearData()` and synthetic `File` items in `c204c27`.
+- `#snapshotImg` `dragstart` sets `DownloadURL` (`image/png:<HHMMSS>_<DDMMYYYY>_<PIC>.png:<blobUrl>`) and `effectAllowed = 'copy'` without clearing native image drag data, while keeping click-to-save and `Save PNG` on hidden `<a id="downloadLink">`.
+
 ## [07-12-2026] Clean file drag-and-drop without new-tab or download.png fallback
 
 ### Fixed

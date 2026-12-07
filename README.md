@@ -45,8 +45,10 @@ flowchart LR
 
     subgraph Out["Export Paths"]
         Stamp --> Encode["Single canvas.toBlob('image/png')"]
-        Encode --> Blob["Blob + Object URL -> #snapshotPreview & Save PNG"]
-        Blob --> Drag["clearData() + items.add(File) + DownloadURL (copyMove)"]
+        Encode --> Blob["Object URL -> #downloadLink & Chromium DownloadURL"]
+        Encode --> Reader["FileReader data URL -> draggable #snapshotImg"]
+        Blob --> Drag["OS Desktop/Explorer DownloadURL or native img drag"]
+        Reader --> Drag
     end
 ```
 
@@ -116,7 +118,7 @@ Mobile (<= 760px, 44px minimum tap height on all controls)
 | Camera device | `#cameraSelect` | Lists `videoinput` devices from `enumerateDevices()`; disabled when `<= 1` camera or offline |
 | Mirror toggle | `#mirrorBtn` | Flips `<video>` preview (`scaleX(-1)`) and exported frame while keeping text stamp upright |
 | Camera power | `#cameraToggleBtn` | Stops media tracks (`Turn Off`) or restarts stream (`Turn On`) |
-| Preview / Save PNG | `#snapshotPreview` / `#saveBtn` | Clicking either downloads `<HHMMSS>_<DDMMYYYY>_<PIC>.png` via `#downloadLink`; dragging `#snapshotPreview` exports the named PNG `File` |
+| Preview / Save PNG | `#snapshotPreview` / `#saveBtn` | Clicking either downloads `<HHMMSS>_<DDMMYYYY>_<PIC>.png` via `#downloadLink`; dragging `#snapshotImg` (`draggable="true"`) exports to Desktop/Explorer without an `<a>` link wrapper |
 | Clear | `#clearBtn` | Revokes blob URL, hides image, resets metadata to `Ready`, disables `Save PNG` and `Clear` |
 
 ### UI State Matrix
@@ -134,8 +136,9 @@ Mobile (<= 760px, 44px minimum tap height on all controls)
 
 | Browser / Method | Transfer Mechanism | Filename Behavior |
 |---|---|---|
-| Chromium / Edge (drag to OS or desktop) | `#snapshotPreview` `dragstart` runs `clearData()`, sets `effectAllowed = 'copyMove'`, attaches `DownloadURL` (`image/png:<filename>:<blobUrl>`) and `DataTransferItemList.add(File)` | Drops `<HHMMSS>_<DDMMYYYY>_<PIC>.png` without opening a new tab or `download.png` fallback |
-| Web dropzones (same-origin / compatible targets) | Reads `File` (`image/png`, `<HHMMSS>_<DDMMYYYY>_<PIC>.png`) from `e.dataTransfer.files` without `text/uri-list` or HTML link data | Receives named PNG `File`; cross-origin web apps like Google Drive may still block script-created `File` drops under browser security sandboxing (`Save PNG` or drag via Desktop works everywhere) |
+| Chromium / Edge (drag to Desktop or Explorer) | `#snapshotImg` (`draggable="true"`) inside `<div id="snapshotPreview">` keeps native image drag and sets `DownloadURL` (`image/png:<filename>:<blobUrl>`) with `effectAllowed = 'copy'` | Drops `<HHMMSS>_<DDMMYYYY>_<PIC>.png` to Desktop or Explorer without opening a link tab |
+| Firefox / Safari (drag out) | Native `<img>` drag backed by `FileReader` data URL with no `<a>` link wrapper | Browser assigns default image filename on drop |
+| Google Drive / Google Forms / web apps | Cross-origin tabs block synthetic script-created `File` drops under browser security rules | Click `Save PNG` (or preview) and drag the file from Chrome Downloads popup into Drive or Forms |
 | All browsers (click / `Save PNG`) | Hidden `<a id="downloadLink">` with `blob:` URL and `download="<filename>"` | Saves `<HHMMSS>_<DDMMYYYY>_<PIC>.png` directly |
 
 ## Customizing PIC Options
