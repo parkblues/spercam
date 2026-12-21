@@ -1,30 +1,160 @@
 <div align="center">
 
-<img src="favicon.svg" alt="SPERCAM V.01" width="72" height="72">
+<img src="favicon.svg" alt="SPERCAM V.01 icon" width="96" height="96">
 
 <h1>SPERCAM V.01</h1>
 
-<p>Single-file browser camera utility for capturing 16:9 PNG snapshots with a burned-in timestamp and PIC stamp, ready to save or drag straight out of the browser.</p>
+<p><strong>A single-file browser camera that stamps every snapshot with the time and PIC.</strong><br>
+Capture a 16:9 PNG, then save it or drag it straight out of the browser.</p>
 
-<p><code>1280x720 16:9 PNG</code> · <code>Local Browser Processing</code> · <code>Zero Dependencies</code></p>
+![Output](https://img.shields.io/badge/output-1280x720_PNG-38bdf8)
+![Processing](https://img.shields.io/badge/processing-local_browser-2ea44f)
+![Dependencies](https://img.shields.io/badge/runtime_dependencies-0-555555)
+[![License](https://img.shields.io/badge/license-Apache_2.0-blue)](LICENSE)
 
 <p>
-  <a href="#capture-and-export-workflow">Workflow</a> ·
+  <a href="#running-locally">Run Locally</a> ·
+  <a href="#controls-and-states">Controls</a> ·
   <a href="#stamp-and-filename-format">Stamp &amp; Filename</a> ·
-  <a href="#responsive-layout">Layout</a> ·
-  <a href="#technical-specifications">Specs</a> ·
-  <a href="#controls-and-states">States</a> ·
   <a href="#customizing-pic-options">PIC Setup</a> ·
-  <a href="#running-locally">Run Locally</a>
+  <a href="#technical-specifications">Specs</a> ·
+  <a href="#troubleshooting">Troubleshooting</a>
 </p>
 
 </div>
 
 ---
 
+## Overview
+
+SPERCAM V.01 takes a camera frame, burns in the time, date, and PIC name, and exports it as a PNG with a matching filename.
+
+- **Ready to file.** The filename carries the time, date, and PIC.
+- **Local processing.** Capture and export run inside [index.html](index.html) using browser Web APIs.
+- **Nothing to install for the app.** It uses no external scripts, fonts, or build tools.
+
+| Step | What you do | What happens |
+| :---: | --- | --- |
+| 1 | Allow camera access | The live 16:9 feed starts |
+| 2 | Choose a **PIC** | The choice is saved for next time |
+| 3 | Press **Capture Photo** or <kbd>Space</kbd> | The stamped PNG appears in the snapshot dock |
+| 4 | Click **Save PNG** or drag the preview | The file leaves the browser |
+
+## Running Locally
+
+> [!IMPORTANT]
+> Camera access (`navigator.mediaDevices.getUserMedia`) requires a secure context: `https://` or `http://localhost`. Serve the folder over HTTP instead of opening `index.html` through `file://`.
+
+Run one of these commands in the project folder:
+
+```sh
+python -m http.server 8000
+```
+
+```sh
+npx serve .
+```
+
+Open `http://localhost:8000`, or the address printed by `serve`, on the same computer.
+
+> [!NOTE]
+> To use a phone or another device, host the folder over **HTTPS**. `localhost` on a phone points to the phone itself, and a plain `http://` network address is not a secure context.
+
+## Controls and States
+
+### Control Reference
+
+| Control | Element ID | Behavior |
+| --- | --- | --- |
+| **Capture Photo** | `#snapBtn` | Center-crops the frame to `1280x720`, draws the stamp, encodes PNG, and triggers a `160ms` shutter flash |
+| **PIC selector** | `#picSelect` | Selects the active PIC label and saves it to `localStorage` (`spercam.selectedPic`) |
+| **Camera device** | `#cameraSelect` | Lists `videoinput` devices from `enumerateDevices()`; disabled when offline or with one camera or none |
+| **Mirror** | `#mirrorBtn` | Flips the `<video>` preview (`scaleX(-1)`) and the exported frame; the text stamp stays upright |
+| **Camera power** | `#cameraToggleBtn` | Stops the media tracks (`Turn Off`) or restarts the stream (`Turn On`) |
+| **Preview / Save PNG** | `#snapshotPreview` / `#saveBtn` | Click either to download through `#downloadLink`; drag `#snapshotImg` (`draggable="true"`) to the Desktop or Explorer |
+| **Clear** | `#clearBtn` | Revokes the blob URL, hides the image, resets metadata to `Ready`, and disables `Save PNG` and `Clear` |
+
+<kbd>Space</kbd> captures a photo when the camera is live and focus is outside the controls.
+
+### UI State Matrix
+
+| State | Trigger | Viewport and dock | Available actions |
+| --- | --- | --- | --- |
+| **Connecting** | `DOMContentLoaded`, `Enable Camera`, `Retry Camera`, or device switch | Spinner overlay (`Connecting to camera...`) and amber `Requesting camera...` status | Answer the permission prompt |
+| **Live** | `getUserMedia` resolves | Live 16:9 video with corner brackets and green `Live · WxH` status | `Capture Photo` (`Space`), `PIC`, device selector, `Mirror`, `Turn Off` |
+| **Offline** | `Turn Off` | Dark overlay (`Camera is off`) and `Camera offline` status | `Enable Camera`, `Turn On`, `Mirror` |
+| **Error** | `NotAllowedError`, `NotFoundError`, `NotReadableError`, track `ended`, or insecure origin | Red alert panel (`role="alert"`) with the cause, plus error status | `Retry Camera`, `Mirror` |
+| **Snapshot empty** | Initial load or `Clear` | Dashed preview slot (`No snapshot yet`) and `Ready` readout | Capture a live frame |
+| **Snapshot captured** | Capture completes | Stamped preview, `<PIC> · HH:MM:SS · <size> KB`, dock controls enabled | Drag or click the preview, `Save PNG`, `Clear` |
+
+## Stamp and Filename Format
+
+Each snapshot pairs an upright bottom-left image stamp with a matching filename.
+
+| Output | Format | Example |
+| --- | --- | --- |
+| Image stamp, line 1 | `HH:MM:SS \| DD-MM-YYYY` | `09:10:30 \| 10-12-2026` |
+| Image stamp, line 2 | `<PIC>` | `ADYA` |
+| Saved or dragged file | `<HHMMSS>_<DDMMYYYY>_<PIC>.png` | `091030_10122026_ADYA.png` |
+| Dock readout | `<PIC> · HH:MM:SS · <size> KB` | `ADYA · 09:10:30 · 1237 KB` |
+
+> [!TIP]
+> Filenames use `HHMMSS` without colons. Chromium `DownloadURL` splits its metadata on `:` (`mime:filename:url`), and Windows forbids `:` in filenames.
+
+Filenames sort by time of day first, then date.
+
+### Browser Export Behavior
+
+| Browser or target | How it transfers | Result |
+| --- | --- | --- |
+| **All browsers**, click or `Save PNG` | Hidden `<a id="downloadLink">` with a `blob:` URL and `download="<filename>"` | Saves with the stamped filename |
+| **Chrome and Edge**, drag to Desktop or Explorer | Native image drag inside `<div id="snapshotPreview">` sets `DownloadURL` (`image/png:<filename>:<blobUrl>`) with `effectAllowed = 'copy'` | Drops with the stamped filename, without opening a tab |
+| **Firefox and Safari**, drag out | Native `<img>` drag backed by a `FileReader` data URL, with no `<a>` link wrapper | The browser assigns a default filename |
+| **Google Drive, Forms, and web apps** | Browser security blocks script-created `File` drops across origins | Click `Save PNG`, then drag the file from the downloads popup |
+
+## Customizing PIC Options
+
+The **PIC** dropdown is filled from `PIC_OPTIONS` at the top of the `<script>` block in [index.html](index.html). Edit the list and reload the page.
+
+```js
+// Edit, add, or remove PIC names below; the PIC dropdown updates automatically.
+// Keep at least one string entry so every captured photo carries a PIC label.
+const PIC_OPTIONS = [
+    'ADYA',
+    'NAB',
+    'HIL',
+    'FAD',
+    'NAM',
+    'SATPAM'
+];
+```
+
+Names with spaces or reserved characters (`\ / : * ? " < > |`) print as written on the image stamp. In the filename, those characters become `_`.
+
+## Technical Specifications
+
+| Property | Value | Implementation in `index.html` |
+| --- | --- | --- |
+| Output resolution | `1280 x 720` px | Fixed `<canvas>` export dimensions |
+| Aspect ratio | `16:9` | Viewport, preview dock, and center-crop calculation |
+| Camera request | `1280x720` ideal, `audio: false` | Video-only `getUserMedia` request |
+| Output format | `image/png` | One `canvas.toBlob` call per capture |
+| File naming pattern | `<HHMMSS>_<DDMMYYYY>_<PIC>.png` | Assigned to `<a download>` and `DownloadURL` |
+| Stamp typography | `26px Arial, sans-serif`, `#ffffff` | Drawn after `context.restore()` inside `drawCaptureStamp` |
+| Stamp legibility | Elliptical radial scrim and drop shadow | `rgba(0,0,0,0.52)` fade and `rgba(0,0,0,0.85)` `8px` blur |
+| PIC options | `ADYA`, `NAB`, `HIL`, `FAD`, `NAM`, `SATPAM` | `PIC_OPTIONS` array; the selected value persists in `localStorage` |
+| Capture shortcut | <kbd>Space</kbd> | Works when live and focus is outside controls |
+| Layout breakpoints | `> 760px`, `<= 760px`, `<= 480px` | Two columns, stacked, and two-column phone grid |
+| Minimum tap target | `44px` height | Every `<button>` and `<select>` |
+| Memory lifecycle | Latest snapshot only | Previous blob URL revoked on capture, `Clear`, or `pagehide` |
+| Runtime dependencies | `0` | No external scripts, fonts, or build tools |
+
+> [!NOTE]
+> Only the latest snapshot is kept. Save it before you capture the next one.
+
 ## Capture and Export Workflow
 
-Every capture runs locally inside [index.html](index.html) using browser Web APIs. Mirroring flips the live video and canvas draw while leaving the bottom-left stamp upright.
+Mirroring flips the live video and the canvas draw. The stamp is drawn afterward, so it stays upright.
 
 ```mermaid
 flowchart LR
@@ -52,23 +182,9 @@ flowchart LR
     end
 ```
 
-## Stamp and Filename Format
-
-Each snapshot pairs an upright bottom-left image stamp with a matching sortable filename:
-
-| Output Surface | Format Pattern | Example Output |
-|---|---|---|
-| Burned-in image stamp (line 1) | `HH:MM:SS \| DD-MM-YYYY` (`26px Arial`, `#ffffff`) | `09:10:30 \| 10-12-2026` |
-| Burned-in image stamp (line 2) | `<PIC>` (`26px Arial`, `#ffffff`) | `ADYA` |
-| Dragged and saved filename | `<HHMMSS>_<DDMMYYYY>_<PIC>.png` | `091030_10122026_ADYA.png` |
-| Dock metadata readout | `<PIC> · HH:MM:SS · <size> KB` | `ADYA · 09:10:30 · 1237 KB` |
-
-> [!TIP]
-> Exported filenames use compact `HHMMSS` digits without colons because Chromium `DownloadURL` splits metadata on `:` (`mime:filename:url`) and Windows forbids `:` in filenames.
-
 ## Responsive Layout
 
-The interface keeps the persistent snapshot dock on the left on desktop (`> 760px`) so taking the first photo never causes layout shift, and stacks the live stage on top at tablet and phone widths (`<= 760px`):
+On desktop (`> 760px`), the snapshot dock stays on the left, so the first photo causes no layout shift. At `<= 760px`, the live stage moves to the top.
 
 ```text
 Desktop (> 760px, max 960px shell)
@@ -89,132 +205,59 @@ Mobile (<= 760px, 44px minimum tap height on all controls)
 [ 16:9 Live Viewport ] -> [ Capture + PIC ] -> [ Device / Mirror / Power ] -> [ Snapshot Dock ]
 ```
 
-## Technical Specifications
+## Troubleshooting
 
-| Property | Value | Implementation in `index.html` |
-|---|---|---|
-| Output resolution | `1280 x 720` px | Fixed `<canvas>` export dimensions |
-| Aspect ratio | `16:9` | Viewport, preview dock, and center-crop calculation |
-| Output format | `image/png` | Single `canvas.toBlob` call per capture |
-| File naming pattern | `<HHMMSS>_<DDMMYYYY>_<PIC>.png` | Assigned to `<a download>` and `DownloadURL` |
-| Stamp typography | `26px Arial, sans-serif` (`#ffffff`) | Drawn after `context.restore()` inside `drawCaptureStamp` |
-| Stamp legibility | Elliptical radial scrim + drop shadow | `rgba(0,0,0,0.52)` fade + `rgba(0,0,0,0.85)` `8px` blur |
-| Default PIC options | `ADYA`, `NAB`, `HIL`, `FAD`, `NAM`, `SATPAM` | Editable `PIC_OPTIONS` array persisted via `localStorage` |
-| Audio capture | Disabled (`audio: false`) | Video-only `getUserMedia` request |
-| Capture shortcut | `Space` key | Triggers capture when live and focus is outside controls |
-| Layout breakpoints | `> 760px`, `<= 760px`, `<= 480px` | Desktop 2-col, stacked tablet, 2-col phone grid |
-| Minimum tap target | `44px` height | Enforced on every `<button>` and `<select>` |
-| Memory lifecycle | Latest 1 snapshot in memory | Previous blob URL revoked on capture, `Clear`, or `pagehide` |
-| Runtime dependencies | `0` | Zero external scripts, fonts, or build tools |
-
-## Controls and States
-
-### Control Reference
-
-| Control | Element ID | Behavior |
-|---|---|---|
-| Capture Photo | `#snapBtn` | Center-crops frame to `1280x720`, draws stamp, encodes PNG, triggers `160ms` shutter flash |
-| PIC selector | `#picSelect` | Selects active PIC label and saves choice to `localStorage` (`spercam.selectedPic`) |
-| Camera device | `#cameraSelect` | Lists `videoinput` devices from `enumerateDevices()`; disabled when `<= 1` camera or offline |
-| Mirror toggle | `#mirrorBtn` | Flips `<video>` preview (`scaleX(-1)`) and exported frame while keeping text stamp upright |
-| Camera power | `#cameraToggleBtn` | Stops media tracks (`Turn Off`) or restarts stream (`Turn On`) |
-| Preview / Save PNG | `#snapshotPreview` / `#saveBtn` | Clicking either downloads `<HHMMSS>_<DDMMYYYY>_<PIC>.png` via `#downloadLink`; dragging `#snapshotImg` (`draggable="true"`) exports to Desktop/Explorer without an `<a>` link wrapper |
-| Clear | `#clearBtn` | Revokes blob URL, hides image, resets metadata to `Ready`, disables `Save PNG` and `Clear` |
-
-### UI State Matrix
-
-| State | Trigger | Viewport / Dock State | Available Actions |
-|---|---|---|---|
-| Connecting | `DOMContentLoaded`, `Enable Camera`, `Retry Camera`, or device switch | Spinner overlay (`Connecting to camera...`) and amber `Requesting camera...` status | Wait for permission prompt |
-| Live | `getUserMedia` resolves | Live 16:9 video with corner brackets and green `Live · WxH` status | `Capture Photo` (`Space`), `PIC`, device `<select>`, `Mirror`, `Turn Off` |
-| Offline | Clicking `Turn Off` | Dark overlay (`Camera is off`) and `Camera offline` status | `Enable Camera`, `Turn On`, `Mirror` |
-| Error | `NotAllowedError`, `NotFoundError`, `NotReadableError`, track `ended`, or insecure origin | Red alert panel (`role="alert"`) with specific error cause and error status | `Retry Camera`, `Mirror` |
-| Snapshot Empty | Initial load or `Clear` | Dashed preview slot (`No snapshot yet`) and `Ready` readout | Capture a live frame first |
-| Snapshot Captured | `Capture Photo` or `Space` completes | Stamped preview image, `<PIC> · HH:MM:SS · <size> KB`, enabled dock controls | Drag preview out, click preview, `Save PNG`, `Clear` |
-
-### Browser Export Behavior
-
-| Browser / Method | Transfer Mechanism | Filename Behavior |
-|---|---|---|
-| Chromium / Edge (drag to Desktop or Explorer) | `#snapshotImg` (`draggable="true"`) inside `<div id="snapshotPreview">` keeps native image drag and sets `DownloadURL` (`image/png:<filename>:<blobUrl>`) with `effectAllowed = 'copy'` | Drops `<HHMMSS>_<DDMMYYYY>_<PIC>.png` to Desktop or Explorer without opening a link tab |
-| Firefox / Safari (drag out) | Native `<img>` drag backed by `FileReader` data URL with no `<a>` link wrapper | Browser assigns default image filename on drop |
-| Google Drive / Google Forms / web apps | Cross-origin tabs block synthetic script-created `File` drops under browser security rules | Click `Save PNG` (or preview) and drag the file from Chrome Downloads popup into Drive or Forms |
-| All browsers (click / `Save PNG`) | Hidden `<a id="downloadLink">` with `blob:` URL and `download="<filename>"` | Saves `<HHMMSS>_<DDMMYYYY>_<PIC>.png` directly |
-
-## Customizing PIC Options
-
-The `PIC` dropdown is populated from `PIC_OPTIONS` at the top of the `<script>` block in [index.html](index.html). Edit, add, or remove entries directly and reload the page:
-
-```js
-// Edit, add, or remove PIC names below; the PIC dropdown updates automatically.
-// Keep at least one string entry so every captured photo carries a PIC label.
-const PIC_OPTIONS = [
-    'ADYA',
-    'NAB',
-    'HIL',
-    'FAD',
-    'NAM',
-    'SATPAM'
-];
-```
-
-Custom entries with spaces or OS-reserved characters (`\ / : * ? " < > |`) are printed verbatim on the bottom-left image stamp and sanitized to `_` in the exported filename.
+| Problem | What to do |
+| --- | --- |
+| The camera does not start | Check that the address is `https://` or `http://localhost`. |
+| Permission was denied | Allow the camera in the browser's site settings, then click **Retry Camera**. |
+| No camera is found | Connect a camera, then click **Retry Camera**. |
+| The camera cannot be read | Close other apps that use it, then click **Retry Camera**. |
+| The camera selector is disabled | The app needs a live stream and at least two cameras. |
+| Edges are missing from the photo | The export is center-cropped to 16:9. Keep the subject near the middle. |
+| A dragged file has a generic name | Use **Save PNG**, especially in Firefox and Safari. |
+| Drive or Forms rejects the drag | Save first, then drag the downloaded file. |
 
 <details>
-<summary>Project Structure and Design Tokens</summary>
+<summary><strong>Project Structure and Design Tokens</strong></summary>
 
 ### Repository Files
 
 | File | Role |
-|---|---|
-| [index.html](index.html) | Complete application markup, Optical Instrument CSS, and camera/capture JavaScript |
+| --- | --- |
+| [index.html](index.html) | Application markup, Optical Instrument CSS, and camera and capture JavaScript |
 | [DESIGN.md](DESIGN.md) | Visual direction (`ENERGY 2 / RHYTHM 2 / MOTION 1`), contrast palette, breakpoints, and decision log |
-| [README.md](README.md) | Workflow diagrams, stamp specs, control reference, state matrix, and usage guide |
+| [README.md](README.md) | Usage guide, stamp specs, control reference, state matrix, and workflow diagram |
 | [CHANGELOG.md](CHANGELOG.md) | Commit-matched change history, newest first |
-| [LICENSE](LICENSE) | MIT License (2026 Rey Florencio, Client: Perum Percetakan Uang RI) |
-| [favicon.svg](favicon.svg) | Vector camera icon (`#0f172a` plate, `#38bdf8` camera body) used as favicon and header mark |
+| [LICENSE](LICENSE) | Apache License 2.0 |
+| [NOTICE](NOTICE) | Copyright holders and client |
+| [favicon.svg](favicon.svg) | Vector camera icon (`#0f172a` plate, `#38bdf8` camera body), used as favicon and header mark |
 | [apple-touch-icon.png](apple-touch-icon.png) | 180x180 iOS home-screen icon referenced in `<head>` |
-| [icon-192.png](icon-192.png) | 192x192 PNG icon asset stored in repo |
-| [icon-512.png](icon-512.png) | 512x512 PNG icon asset stored in repo |
+| [icon-192.png](icon-192.png) | 192x192 PNG icon asset |
+| [icon-512.png](icon-512.png) | 512x512 PNG icon asset |
 
 ### Core Color Tokens
 
-| Token | Hex / Value | Purpose |
-|---|---|---|
+| Token | Value | Purpose |
+| --- | --- | --- |
 | `--bg-canvas` | `#0b1120` | Low-glare backdrop |
 | `--bg-shell` | `#111a2e` | Main instrument frame |
 | `--bg-well` | `#162138` | Snapshot dock and secondary control surfaces |
 | `--text-primary` | `#f1f5f9` | Headings, control labels, and primary readouts (>15:1 on shell) |
 | `--text-secondary` | `#9fb0c7` | Hints, empty states, and metadata (>6.7:1 on well) |
-| `--accent` | `#38bdf8` | Primary capture CTA, focus rings, and brand version tag |
+| `--accent` | `#38bdf8` | Primary capture button, focus rings, and brand version tag |
 
 </details>
 
-## Running Locally
-
-> [!NOTE]
-> Browser camera APIs (`navigator.mediaDevices.getUserMedia`) require a secure context (`https://` or `http://localhost`). Serve this directory over HTTP instead of opening `index.html` via `file://`.
-
-```powershell
-python -m http.server 8000
-```
-
-Or using Node:
-
-```powershell
-npx serve .
-```
-
-Then open `http://localhost:8000` (or the port printed by `serve`) in a desktop or mobile browser.
-
 ## Related Documents
 
-- [DESIGN.md](DESIGN.md) for palette contrast ratios, layout breakpoints, and R-31 design rationale.
-- [CHANGELOG.md](CHANGELOG.md) for the chronological record of commits in this repository.
+- [DESIGN.md](DESIGN.md): palette contrast ratios, layout breakpoints, and R-31 design rationale.
+- [CHANGELOG.md](CHANGELOG.md): chronological record of commits in this repository.
 
 ## License
 
-Licensed under the [MIT License](LICENSE).
+Licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE).
 
-- Copyright (c) 2026 Rey Florencio
-- Client: Perum Percetakan Uang RI
+Copyright (C) 2026 Rey Florencio & (C) 2026 Ninetyn Solutions
+
+Client: Perum Percetakan Uang RI
